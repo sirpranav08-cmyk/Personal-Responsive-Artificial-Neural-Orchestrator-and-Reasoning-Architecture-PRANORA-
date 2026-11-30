@@ -1,0 +1,1 @@
+# Personal-Responsive-Artificial-Neural-Orchestrator-and-Reasoning-Architecture-PRANORA-
