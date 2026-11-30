@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Multi-Agent AI System Architecture",
+    "output": "multi-agent-ai-system-architecture-20261022-143728.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1050,
+      700
+    ]
+  },
+  "components": [
+    {
+      "id": "orchestrator",
+      "type": "external",
+      "label": "Orchestrator for AI…",
+      "sublabel": "High-level service",
+      "pos": [
+        40,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "planning_agent",
+      "type": "backend",
+      "label": "Planning agent for…",
+      "sublabel": "Autonomous planning logic",
+      "pos": [
+        340,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "research_agent",
+      "type": "frontend",
+      "label": "Research agent for…",
+      "sublabel": "Data curation and knowle…",
+      "pos": [
+        640,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "coding_agent",
+      "type": "backend",
+      "label": "Coding agent for AI…",
+      "sublabel": "Code generation and opti…",
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "verification_agent",
+      "type": "frontend",
+      "label": "Verification agent…",
+      "sublabel": "Model evaluation and tes…",
+      "pos": [
+        340,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "shared_memory",
+      "type": "database",
+      "label": "Shared memory for d…",
+      "sublabel": "Caching and buffering ca…",
+      "pos": [
+        640,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "inter_agent_communication",
+      "type": "cloud",
+      "label": "Inter-agent communi…",
+      "sublabel": "Message passing and coor…",
+      "pos": [
+        40,
+        540
+      ],
+      "size": [
+        180,
+        76
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "orchestrator_planning_agent",
+      "from": "orchestrator",
+      "to": "planning_agent",
+      "label": "Data exchange"
+    },
+    {
+      "id": "orchestrator_research_agent",
+      "from": "orchestrator",
+      "to": "research_agent",
+      "label": "Task allocation"
+    },
+    {
+      "id": "orchestrator_coding_agent",
+      "from": "orchestrator",
+      "to": "coding_agent",
+      "label": "Code generation"
+    },
+    {
+      "id": "orchestrator_verification_agent",
+      "from": "orchestrator",
+      "to": "verification_agent",
+      "label": "Model evaluation"
+    },
+    {
+      "id": "research_agent_shared_memory",
+      "from": "research_agent",
+      "to": "shared_memory",
+      "label": "Data caching and…"
+    },
+    {
+      "id": "coding_agent_inter_agent_communication",
+      "from": "coding_agent",
+      "to": "inter_agent_communication",
+      "label": "Code optimization…"
+    }
+  ],
+  "cards": []
+}

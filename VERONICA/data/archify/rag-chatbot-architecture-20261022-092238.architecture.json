@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261022-092238.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user_description_card",
+      "type": "frontend",
+      "label": "User Description",
+      "sublabel": "Description Card",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "llm_component",
+      "type": "backend",
+      "label": "Lemmatizer and Word…",
+      "sublabel": "Language Model",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "rag_component",
+      "type": "frontend",
+      "label": "RAG Chatbot",
+      "sublabel": "Frontend UI",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings_component",
+      "type": "backend",
+      "label": "Embeddings Storage",
+      "sublabel": "Knowledge Base",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "vector_database_component",
+      "type": "database",
+      "label": "Vector Store",
+      "sublabel": "Data Store",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "vector_storage_component",
+      "type": "frontend",
+      "label": "Vector Storage",
+      "sublabel": "Knowledge Graph",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user_description_card_to_llm_component",
+      "from": "user_description_card",
+      "to": "llm_component",
+      "label": "Describe"
+    },
+    {
+      "id": "llm_component_to_rag_component",
+      "from": "llm_component",
+      "to": "rag_component",
+      "label": "Train"
+    },
+    {
+      "id": "rag_component_to_embeddings_component",
+      "from": "rag_component",
+      "to": "embeddings_component",
+      "label": "Infer"
+    },
+    {
+      "id": "embeddings_component_to_vector_database_component",
+      "from": "embeddings_component",
+      "to": "vector_database_component",
+      "label": "Store"
+    },
+    {
+      "id": "vector_storage_component_to_vectordatabase_component",
+      "from": "vector_storage_component",
+      "to": "vector_database_component",
+      "label": "Cache"
+    }
+  ],
+  "cards": [
+    {
+      "id": "user-description-card",
+      "type": "description",
+      "title": "User Description Card",
+      "content": "This is a user description card."
+    },
+    {
+      "id": "llm-component",
+      "type": "description",
+      "title": "Lemmatizer and Word embeddings",
+      "content": "This is an LLM component used for word embeddings."
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture Diagram",
+    "output": "rag-chatbot-architecture-diagram-20261021-144349.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      640
+    ]
+  },
+  "components": [
+    {
+      "id": "system",
+      "type": "external",
+      "label": "System",
+      "sublabel": "Main",
+      "pos": [
+        40,
+        260
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "ingestion",
+      "type": "frontend",
+      "label": "Document Ingestion",
+      "sublabel": "",
+      "pos": [
+        220,
+        400
+      ],
+      "size": [
+        138,
+        72
+      ]
+    },
+    {
+      "id": "chunking",
+      "type": "backend",
+      "label": "Chunking",
+      "sublabel": "",
+      "pos": [
+        340,
+        580
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings",
+      "type": "database",
+      "label": "Embeddings",
+      "sublabel": "",
+      "pos": [
+        240,
+        740
+      ],
+      "size": [
+        138,
+        72
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "backend",
+      "label": "Large Language Model",
+      "sublabel": "",
+      "pos": [
+        100,
+        400
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "vector_db",
+      "type": "database",
+      "label": "Vector Database Retrieval",
+      "sublabel": "",
+      "pos": [
+        220,
+        600
+      ],
+      "size": [
+        138,
+        72
+      ]
+    },
+    {
+      "id": "final_answer",
+      "type": "frontend",
+      "label": "Final Answer",
+      "sublabel": "",
+      "pos": [
+        580,
+        400
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [],
+  "cards": []
+}

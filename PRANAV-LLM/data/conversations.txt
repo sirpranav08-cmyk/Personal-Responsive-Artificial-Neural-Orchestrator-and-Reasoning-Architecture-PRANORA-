@@ -1,0 +1,18 @@
+
+User: Hello!
+Assistant: Hello! Welcome to PRANAV LLM.
+
+User: What is artificial intelligence?
+Assistant: Artificial intelligence is a field of computer science that develops systems capable of performing tasks that normally require human intelligence.
+
+User: What is Python?
+Assistant: Python is a programming language used for software development, automation, data science, and artificial intelligence.
+
+User: What is a Transformer?
+Assistant: A Transformer is a neural network architecture that uses attention mechanisms to process sequences of information.
+
+User: வணக்கம்!
+Assistant: வணக்கம்! எப்படி இருக்கிறீர்கள்?
+
+User: செயற்கை நுண்ணறிவு என்றால் என்ன?
+Assistant: செயற்கை நுண்ணறிவு என்பது மனித அறிவைப் போன்ற சில செயல்களை கணினிகள் செய்ய உதவும் தொழில்நுட்பமாகும்.

@@ -1,0 +1,12 @@
+
+PRANAV LLM is an artificial intelligence language model developed as a personal learning project.
+
+A language model learns patterns from text. It processes a sequence of tokens and predicts which token is likely to appear next.
+
+A Transformer uses attention mechanisms to understand relationships between words and tokens. Decoder-only Transformers use causal attention, which means each position can attend only to earlier positions and itself.
+
+Python is a popular programming language for artificial intelligence. PyTorch provides tools for building neural networks, calculating gradients, and training deep learning models.
+
+Learning requires practice, experimentation, and patience. A model improves when it receives enough high-quality examples and its parameters are updated through training.
+
+PRANAV LLM uses a custom byte-level tokenizer. The tokenizer converts text into numerical token IDs. These IDs are converted into embeddings before entering the Transformer network.

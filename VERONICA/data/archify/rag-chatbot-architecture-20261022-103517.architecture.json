@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261022-103517.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user_description_1",
+      "type": "frontend",
+      "label": "User Description 1",
+      "sublabel": "Frontend",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_2",
+      "type": "backend",
+      "label": "User Description 2",
+      "sublabel": "Backend",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_3",
+      "type": "database",
+      "label": "User Description 3",
+      "sublabel": "Database",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_4",
+      "type": "cloud",
+      "label": "User Description 4",
+      "sublabel": "Cloud",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_5",
+      "type": "messagebus",
+      "label": "User Description 5",
+      "sublabel": "MessageBus",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user_connection_1",
+      "from": "user_description_2",
+      "to": "user_description_3",
+      "label": "Send User Descrip…"
+    },
+    {
+      "id": "user_connection_2",
+      "from": "user_description_4",
+      "to": "user_description_5",
+      "label": "Send User Descrip…"
+    }
+  ],
+  "cards": []
+}

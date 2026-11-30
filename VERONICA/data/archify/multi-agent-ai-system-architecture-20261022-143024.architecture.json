@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Multi-Agent AI System Architecture",
+    "output": "multi-agent-ai-system-architecture-20261022-143024.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1050,
+      700
+    ]
+  },
+  "components": [
+    {
+      "id": "orchestrator_1",
+      "type": "external",
+      "label": "Orchestrator",
+      "sublabel": "",
+      "pos": [
+        40,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "planning_agent_1",
+      "type": "backend",
+      "label": "Planning Agent",
+      "sublabel": "",
+      "pos": [
+        340,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "research_agent_2",
+      "type": "external",
+      "label": "Research Agent",
+      "sublabel": "",
+      "pos": [
+        640,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "coding_agent_1",
+      "type": "backend",
+      "label": "Coding Agent",
+      "sublabel": "",
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "verification_agent_2",
+      "type": "external",
+      "label": "Verification Agent",
+      "sublabel": "",
+      "pos": [
+        340,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "shared_memory_1",
+      "type": "backend",
+      "label": "Shared Memory",
+      "sublabel": "",
+      "pos": [
+        640,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "orchestrator_planning_agent_1_to_planning_agent_2",
+      "from": "orchestrator_1",
+      "to": "planning_agent_1",
+      "label": "connect"
+    },
+    {
+      "id": "research_agent_research_agent_2_to_shared_memory_1",
+      "from": "research_agent_2",
+      "to": "shared_memory_1",
+      "label": "connect"
+    }
+  ],
+  "cards": []
+}

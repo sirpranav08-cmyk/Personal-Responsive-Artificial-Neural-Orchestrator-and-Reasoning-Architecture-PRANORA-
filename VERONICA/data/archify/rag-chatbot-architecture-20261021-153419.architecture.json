@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261021-153419.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User Description (T…",
+      "sublabel": "Client's input to RAG",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "frontend",
+      "label": "LLM",
+      "sublabel": "Generate responses to us…",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "backend",
+      "label": "Ranking Graph Augme…",
+      "sublabel": "Enhance AI's ranking res…",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings",
+      "type": "database",
+      "label": "Embeddings of User…",
+      "sublabel": "Store and retrieve user…",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "vector_db",
+      "type": "backend",
+      "label": "Vector Database for…",
+      "sublabel": "Store vector embeddings…",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user_llm",
+      "from": "user",
+      "to": "llm",
+      "label": "Text Input to LLM"
+    },
+    {
+      "id": "llm_rag",
+      "from": "llm",
+      "to": "rag",
+      "label": "LLM Output to RAG"
+    },
+    {
+      "id": "rag_user",
+      "from": "rag",
+      "to": "user",
+      "label": "RAG Output to User"
+    },
+    {
+      "id": "embeddings_vector_db",
+      "from": "embeddings",
+      "to": "vector_db",
+      "label": "Embeddings Vector Database"
+    }
+  ],
+  "cards": []
+}

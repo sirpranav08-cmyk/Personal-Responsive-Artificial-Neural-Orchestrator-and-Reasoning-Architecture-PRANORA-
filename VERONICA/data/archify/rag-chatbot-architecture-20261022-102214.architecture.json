@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261022-102214.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "description_component_1",
+      "type": "external",
+      "label": "User Description",
+      "sublabel": "",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "chunking_component_1",
+      "type": "frontend",
+      "label": "Chunking",
+      "sublabel": "",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "document_ingestion_component_1",
+      "type": "backend",
+      "label": "Ingestion",
+      "sublabel": "",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings_component_1",
+      "type": "database",
+      "label": "Embeddings",
+      "sublabel": "",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "vector_database_component_1",
+      "type": "backend",
+      "label": "Vector Store",
+      "sublabel": "",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "llm_component_1",
+      "type": "backend",
+      "label": "LLM",
+      "sublabel": "",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "final_answer_component_1",
+      "type": "frontend",
+      "label": "Answer",
+      "sublabel": "",
+      "pos": [
+        400,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "chunking_to_document_ingestion",
+      "from": "chunking_component_1",
+      "to": "document_ingestion_component_1",
+      "label": "Chunked Document…"
+    },
+    {
+      "id": "vector_db_chunking_from",
+      "from": "chunking_component_1",
+      "to": "vector_database_component_1",
+      "label": "Vector Database C…"
+    },
+    {
+      "id": "llm_in_document_ingestion",
+      "from": "document_ingestion_component_1",
+      "to": "llm_component_1",
+      "label": "LLM Ingested Docu…"
+    }
+  ],
+  "cards": []
+}

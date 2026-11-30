@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261021-151602.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user_description",
+      "type": "external",
+      "label": "User's system descr…",
+      "sublabel": "",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "document_ingestion",
+      "type": "frontend",
+      "label": "Ingestion",
+      "sublabel": "",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "chunking",
+      "type": "backend",
+      "label": "Chunking",
+      "sublabel": "",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings",
+      "type": "database",
+      "label": "Embeddings",
+      "sublabel": "",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "cloud",
+      "label": "LLM",
+      "sublabel": "",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "final_answer",
+      "type": "frontend",
+      "label": "Answer",
+      "sublabel": "",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "document_ingestion",
+      "from": "document_ingestion",
+      "to": "chunking",
+      "label": "Ingest document into chunk"
+    },
+    {
+      "id": "chunking",
+      "from": "chunking",
+      "to": "embeddings",
+      "label": "Chunk document for embeddings"
+    },
+    {
+      "id": "embeddings",
+      "from": "embeddings",
+      "to": "llm",
+      "label": "Prepare embeddings for LLM"
+    },
+    {
+      "id": "llm",
+      "from": "llm",
+      "to": "final_answer",
+      "label": "Generate final answer based on"
+    }
+  ],
+  "cards": []
+}

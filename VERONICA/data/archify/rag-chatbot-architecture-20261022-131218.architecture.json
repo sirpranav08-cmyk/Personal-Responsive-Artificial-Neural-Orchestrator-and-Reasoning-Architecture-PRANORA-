@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261022-131218.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user_description_1",
+      "type": "external",
+      "label": "User Description (D…",
+      "sublabel": "Client Description",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_2",
+      "type": "external",
+      "label": "User Description (D…",
+      "sublabel": "Client Description 2",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_3",
+      "type": "frontend",
+      "label": "User Description (F…",
+      "sublabel": "Client Frontend",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_4",
+      "type": "backend",
+      "label": "User Description (B…",
+      "sublabel": "Server Backend",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_description_5",
+      "type": "database",
+      "label": "User Description (D…",
+      "sublabel": "Data Storage",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user_description_1_to_user_description_2",
+      "from": "user_description_1",
+      "to": "user_description_2",
+      "label": "User Description…"
+    },
+    {
+      "id": "user_description_3_to_user_description_4",
+      "from": "user_description_3",
+      "to": "user_description_4",
+      "label": "User Description…"
+    },
+    {
+      "id": "user_description_1_to_user_description_5",
+      "from": "user_description_1",
+      "to": "user_description_5",
+      "label": "User Description…"
+    }
+  ],
+  "cards": []
+}

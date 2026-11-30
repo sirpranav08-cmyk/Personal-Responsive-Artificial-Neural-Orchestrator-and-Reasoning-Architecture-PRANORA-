@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261022-131616.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "Client",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "frontend",
+      "label": "LLM",
+      "sublabel": "AI Model",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "backend",
+      "label": "Ranking Algorithm",
+      "sublabel": "Component",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings",
+      "type": "database",
+      "label": "Embeddings",
+      "sublabel": "Data Storage",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "vector_db",
+      "type": "cloud",
+      "label": "Vector Store",
+      "sublabel": "Database Service",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "chatbot_messagebus",
+      "type": "messagebus",
+      "label": "Message Bus",
+      "sublabel": "Integration",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "llm_to_rag",
+      "from": "llm",
+      "to": "rag",
+      "label": "Link"
+    },
+    {
+      "id": "rag_to_embeddings",
+      "from": "rag",
+      "to": "embeddings",
+      "label": "Link"
+    },
+    {
+      "id": "llm_to_vector_db",
+      "from": "llm",
+      "to": "vector_db",
+      "label": "Link"
+    },
+    {
+      "id": "vector_db_to_rag",
+      "from": "vector_db",
+      "to": "rag",
+      "label": "Link"
+    }
+  ],
+  "cards": []
+}

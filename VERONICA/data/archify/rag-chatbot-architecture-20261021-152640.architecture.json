@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261021-152640.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "description1",
+      "type": "frontend",
+      "label": "User Input",
+      "sublabel": "Client",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "description2",
+      "type": "backend",
+      "label": "Data Ingestion",
+      "sublabel": "Server",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "description3",
+      "type": "messagebus",
+      "label": "Integration with Ex…",
+      "sublabel": "None",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "description4",
+      "type": "cloud",
+      "label": "Serverless Architec…",
+      "sublabel": "None",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "description5",
+      "type": "database",
+      "label": "Data Storage",
+      "sublabel": "None",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "description6",
+      "type": "frontend",
+      "label": "User Interface",
+      "sublabel": "Client",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "edge_1_2",
+      "from": "description1",
+      "to": "description2",
+      "label": "Data Ingestion"
+    },
+    {
+      "id": "edge_2_3",
+      "from": "description1",
+      "to": "description3",
+      "label": "Integration with External Serv"
+    },
+    {
+      "id": "edge_3_4",
+      "from": "description2",
+      "to": "description5",
+      "label": "Data Ingestion"
+    },
+    {
+      "id": "edge_1_6",
+      "from": "description1",
+      "to": "description6",
+      "label": "User Interface"
+    }
+  ],
+  "cards": []
+}

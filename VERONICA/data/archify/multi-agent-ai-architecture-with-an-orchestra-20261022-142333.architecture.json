@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "multi-agent AI architecture with an orchestrator, planning agent, research agent",
+    "output": "multi-agent-ai-architecture-with-an-orchestra-20261022-142333.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "orchestrator",
+      "type": "external",
+      "label": "Orchestrator",
+      "sublabel": "High-level orchestrator…",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "planning_agent",
+      "type": "external",
+      "label": "Planning Agent",
+      "sublabel": "Responsible for generati…",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "research_agent",
+      "type": "external",
+      "label": "Research Agent",
+      "sublabel": "Dedicated to research ta…",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "coding_agent",
+      "type": "external",
+      "label": "Coding Agent",
+      "sublabel": "Responsible for implemen…",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "verification_agent",
+      "type": "external",
+      "label": "Verification Agent",
+      "sublabel": "Ensures the accuracy and…",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "shared_memory",
+      "type": "database",
+      "label": "Shared Memory",
+      "sublabel": "Storage for shared resou…",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "inter_agent_communication",
+      "type": "messagebus",
+      "label": "Inter-Agent Communi…",
+      "sublabel": "Relays messages between…",
+      "pos": [
+        400,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "orchestrator_to_planning_agent",
+      "from": "orchestrator",
+      "to": "planning_agent",
+      "label": "High-level orches…"
+    },
+    {
+      "id": "orchestrator_to_research_agent",
+      "from": "orchestrator",
+      "to": "research_agent",
+      "label": "Orchestrator to r…"
+    },
+    {
+      "id": "orchestrator_to_coding_agent",
+      "from": "orchestrator",
+      "to": "coding_agent",
+      "label": "Orchestrator to c…"
+    },
+    {
+      "id": "planning_agent_to_research_agent",
+      "from": "planning_agent",
+      "to": "research_agent",
+      "label": "Planning agent to…"
+    },
+    {
+      "id": "research_agent_to_coding_agent",
+      "from": "research_agent",
+      "to": "coding_agent",
+      "label": "Research agent to…"
+    },
+    {
+      "id": "coding_agent_to_verification_agent",
+      "from": "coding_agent",
+      "to": "verification_agent",
+      "label": "Coding agent to v…"
+    },
+    {
+      "id": "verification_agent_to_shared_memory",
+      "from": "verification_agent",
+      "to": "shared_memory",
+      "label": "Verification agen…"
+    },
+    {
+      "id": "inter_agent_communication_to_shared_memory",
+      "from": "inter_agent_communication",
+      "to": "shared_memory",
+      "label": "Inter-agent commu…"
+    }
+  ],
+  "cards": []
+}

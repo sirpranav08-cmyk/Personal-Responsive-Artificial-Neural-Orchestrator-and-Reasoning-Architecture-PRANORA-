@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "User's System Description: Multi-Agent AI Architecture",
+    "output": "user-s-system-description-multi-agent-ai-arch-20261022-135355.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "orchestrator",
+      "type": "external",
+      "label": "Orchestrator",
+      "sublabel": "",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "planning_agent",
+      "type": "backend",
+      "label": "Planning Agent",
+      "sublabel": "Planners and algorithms…",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "research_agent",
+      "type": "database",
+      "label": "Research Agent",
+      "sublabel": "",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "coding_agent",
+      "type": "frontend",
+      "label": "Coding Agent",
+      "sublabel": "",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "verification_agent",
+      "type": "cloud",
+      "label": "Verification Agent",
+      "sublabel": "",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "shared_memory",
+      "type": "messagebus",
+      "label": "Shared Memory",
+      "sublabel": "Buffer for inter-agent c…",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "connection_1",
+      "from": "orchestrator",
+      "to": "planning_agent",
+      "label": "connect"
+    },
+    {
+      "id": "connection_2",
+      "from": "research_agent",
+      "to": "coding_agent",
+      "label": "connect"
+    },
+    {
+      "id": "connection_3",
+      "from": "verification_agent",
+      "to": "shared_memory",
+      "label": "connect"
+    }
+  ],
+  "cards": []
+}

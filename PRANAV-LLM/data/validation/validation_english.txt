@@ -1,0 +1,10 @@
+
+A computer program is a sequence of instructions that performs a task.
+
+Machine learning algorithms use examples to discover patterns in data.
+
+A neural network learns by adjusting its parameters to reduce prediction errors.
+
+A language model generates text by repeatedly predicting the next token in a sequence.
+
+Good software should be tested carefully and designed to be understandable and maintainable.

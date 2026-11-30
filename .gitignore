@@ -1,0 +1,17 @@
+@"
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+Thumbs.db
+"@ | Set-Content .gitignore

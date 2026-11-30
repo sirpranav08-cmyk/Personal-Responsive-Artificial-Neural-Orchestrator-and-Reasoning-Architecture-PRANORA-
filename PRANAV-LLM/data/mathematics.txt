@@ -1,0 +1,38 @@
+
+BASIC MATHEMATICS
+
+Mathematics is the study of numbers, quantities, structures, patterns, and relationships.
+
+Addition combines quantities. Subtraction finds the difference between quantities. Multiplication represents repeated addition. Division separates a quantity into equal parts.
+
+An integer is a whole number that may be positive, negative, or zero.
+
+A fraction represents a part of a whole. It contains a numerator and a denominator.
+
+ALGEBRA
+
+Algebra uses symbols to represent unknown or changing values.
+
+An equation states that two expressions have equal values.
+
+For example, if x + 5 = 12, subtracting 5 from both sides gives x = 7.
+
+GEOMETRY
+
+Geometry studies shapes, sizes, angles, and spatial relationships.
+
+A triangle has three sides and three interior angles. The sum of its interior angles is 180 degrees.
+
+A rectangle has four right angles. Its area is calculated by multiplying its length by its width.
+
+A circle is a plane shape whose points are all the same distance from its centre.
+
+STATISTICS
+
+Statistics is the study of collecting, organizing, analyzing, and interpreting data.
+
+The mean is calculated by adding all values and dividing by the number of values.
+
+The median is the middle value after the data is arranged in order.
+
+Probability measures how likely an event is to occur. Its value ranges from zero to one.

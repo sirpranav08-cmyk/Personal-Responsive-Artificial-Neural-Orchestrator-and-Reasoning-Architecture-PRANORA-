@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "VERONICA AI Assistant Architecture",
+    "output": "veronica-ai-assistant-architecture-20261022-090843.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user_description",
+      "type": "external",
+      "label": "User Description",
+      "sublabel": "Client",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "description",
+      "type": "frontend",
+      "label": "Description",
+      "sublabel": "",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_profile",
+      "type": "backend",
+      "label": "User Profile",
+      "sublabel": "Server",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "description_content",
+      "type": "database",
+      "label": "Description Content",
+      "sublabel": "",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_control",
+      "type": "cloud",
+      "label": "User Control",
+      "sublabel": "Client",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "action_plan",
+      "type": "messagebus",
+      "label": "Action Plan",
+      "sublabel": "",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user_description_to_description",
+      "from": "user_description",
+      "to": "description",
+      "label": "connect"
+    },
+    {
+      "id": "description_to_user_profile",
+      "from": "description",
+      "to": "user_profile",
+      "label": "connect"
+    },
+    {
+      "id": "user_profile_to_description_content",
+      "from": "user_profile",
+      "to": "description_content",
+      "label": "connect"
+    },
+    {
+      "id": "description_content_to_user_control",
+      "from": "description_content",
+      "to": "user_control",
+      "label": "connect"
+    },
+    {
+      "id": "user_control_to_action_plan",
+      "from": "user_control",
+      "to": "action_plan",
+      "label": "connect"
+    }
+  ],
+  "cards": []
+}

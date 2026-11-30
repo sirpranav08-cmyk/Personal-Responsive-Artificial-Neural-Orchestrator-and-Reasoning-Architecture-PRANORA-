@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261021-152047.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "system_description",
+      "type": "external",
+      "label": "System Description",
+      "sublabel": "External Service",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "ui_component",
+      "type": "frontend",
+      "label": "User Interface",
+      "sublabel": "",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "document_ingestion",
+      "type": "database",
+      "label": "Ingestion",
+      "sublabel": "Cloud Storage",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "chunking_component",
+      "type": "frontend",
+      "label": "Chunking",
+      "sublabel": "",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings_component",
+      "type": "backend",
+      "label": "Embeddings",
+      "sublabel": "Vector Database",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "llm_component",
+      "type": "frontend",
+      "label": "LLM",
+      "sublabel": "",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "final_answer_component",
+      "type": "backend",
+      "label": "Answer",
+      "sublabel": "",
+      "pos": [
+        400,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "system_description_to_ui_component",
+      "from": "system_description",
+      "to": "ui_component",
+      "label": "System Description -> User Int"
+    },
+    {
+      "id": "system_description_to_document_ingestion",
+      "from": "system_description",
+      "to": "document_ingestion",
+      "label": "System Description -> Document"
+    },
+    {
+      "id": "document_ingestion_to_chunking_component",
+      "from": "document_ingestion",
+      "to": "chunking_component",
+      "label": "Document Ingestion -> Chunking"
+    },
+    {
+      "id": "chunking_component_to_llm_component",
+      "from": "chunking_component",
+      "to": "llm_component",
+      "label": "Chunking -> Large Language Mod"
+    },
+    {
+      "id": "chunking_component_to_final_answer_component",
+      "from": "chunking_component",
+      "to": "final_answer_component",
+      "label": "Chunking -> Final Answer"
+    }
+  ],
+  "cards": []
+}

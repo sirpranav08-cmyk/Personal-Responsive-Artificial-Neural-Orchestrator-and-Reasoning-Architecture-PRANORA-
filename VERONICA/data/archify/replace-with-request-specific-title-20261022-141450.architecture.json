@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "REPLACE_WITH_REQUEST_SPECIFIC_TITLE",
+    "output": "replace-with-request-specific-title-20261022-141450.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "component_1",
+      "type": "external",
+      "label": "Specialized Agent A…",
+      "sublabel": "Customizable for various…",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "agent_2",
+      "type": "backend",
+      "label": "Natural Language Pr…",
+      "sublabel": "Handles user queries and…",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "shared_memory_1",
+      "type": "backend",
+      "label": "Shared Memory for A…",
+      "sublabel": "Stores relevant data and…",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "agent_3",
+      "type": "backend",
+      "label": "Dialogue Management…",
+      "sublabel": "Handles user conversatio…",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "shared_memory_2",
+      "type": "backend",
+      "label": "Shared Memory for A…",
+      "sublabel": "Stores relevant data and…",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "agent_4",
+      "type": "backend",
+      "label": "Decision Making Age…",
+      "sublabel": "Makes informed decisions…",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "agent_2_shared_memory",
+      "from": "component_1",
+      "to": "shared_memory_1",
+      "label": "Agent-Agent Inter…"
+    },
+    {
+      "id": "shared_memory_1_agent_3",
+      "from": "shared_memory_1",
+      "to": "agent_3",
+      "label": "Shared Memory-Age…"
+    },
+    {
+      "id": "agent_2_shared_memory_2",
+      "from": "component_1",
+      "to": "shared_memory_2",
+      "label": "Agent-Agent Inter…"
+    }
+  ],
+  "cards": []
+}

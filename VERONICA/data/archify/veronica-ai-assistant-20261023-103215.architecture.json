@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "VERONICA AI Assistant",
+    "output": "veronica-ai-assistant-20261023-103215.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1050,
+      700
+    ]
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "User",
+      "sublabel": "The user providing input…",
+      "pos": [
+        40,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "ollama_llm",
+      "type": "frontend",
+      "label": "OLLA Model and LLM",
+      "sublabel": "The Large Language Model…",
+      "pos": [
+        340,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "ai_agent",
+      "type": "frontend",
+      "label": "AI Agent",
+      "sublabel": "The interface with the u…",
+      "pos": [
+        640,
+        100
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "tool_registry",
+      "type": "database",
+      "label": "Tool Registry",
+      "sublabel": "A database for storing t…",
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "local_system",
+      "type": "backend",
+      "label": "Local System",
+      "sublabel": "The underlying system in…",
+      "pos": [
+        340,
+        320
+      ],
+      "size": [
+        180,
+        76
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user_ollama_llm",
+      "from": "user",
+      "to": "ollama_llm",
+      "label": "Input/Output"
+    },
+    {
+      "id": "ollama_llm_user",
+      "from": "ollama_llm",
+      "to": "user",
+      "label": "Feedback"
+    },
+    {
+      "id": "ai_agent_tool_registry",
+      "from": "ai_agent",
+      "to": "tool_registry",
+      "label": "Input/Output"
+    },
+    {
+      "id": "tool_registry_ollama_llm",
+      "from": "tool_registry",
+      "to": "ollama_llm",
+      "label": "Output"
+    },
+    {
+      "id": "ollama_llm_local_system",
+      "from": "ollama_llm",
+      "to": "local_system",
+      "label": "Input/Output"
+    },
+    {
+      "id": "local_system_ai_agent",
+      "from": "local_system",
+      "to": "ai_agent",
+      "label": "Output"
+    }
+  ],
+  "cards": []
+}

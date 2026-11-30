@@ -1,0 +1,22 @@
+[
+  {
+    "goal": "Help Pranav succeed in CSE studies",
+    "priority": 1,
+    "status": "active"
+  },
+  {
+    "goal": "Learn something new every day",
+    "priority": 2,
+    "status": "active"
+  },
+  {
+    "goal": "Improve response speed and accuracy",
+    "priority": 3,
+    "status": "active"
+  },
+  {
+    "goal": "Understand Pranav's schedule and remind proactively",
+    "priority": 4,
+    "status": "active"
+  }
+]

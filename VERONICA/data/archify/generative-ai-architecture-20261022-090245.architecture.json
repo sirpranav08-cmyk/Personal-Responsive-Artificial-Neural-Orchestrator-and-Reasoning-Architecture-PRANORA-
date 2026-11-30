@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Generative AI Architecture",
+    "output": "generative-ai-architecture-20261022-090245.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "generative_llm",
+      "type": "frontend",
+      "label": "Generative Language…",
+      "sublabel": "None",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "rag_system",
+      "type": "backend",
+      "label": "RAG Chatbot System",
+      "sublabel": "Client",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "embeddings_system",
+      "type": "database",
+      "label": "Embeddings System",
+      "sublabel": "None",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "vector_database",
+      "type": "backend",
+      "label": "Vector Store",
+      "sublabel": "None",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "messagebus_connection",
+      "type": "messagebus",
+      "label": "Message Bus Connect…",
+      "from_id": "generative-llm",
+      "to_id": "embeddings-system",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ],
+      "sublabel": ""
+    },
+    {
+      "id": "security_system",
+      "type": "cloud",
+      "label": "Security System",
+      "sublabel": "None",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [],
+  "cards": []
+}

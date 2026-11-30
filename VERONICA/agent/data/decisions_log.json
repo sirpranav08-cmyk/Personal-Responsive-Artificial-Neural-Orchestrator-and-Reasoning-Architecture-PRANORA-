@@ -1,0 +1,14 @@
+[
+  {
+    "trigger": "RAM=90%",
+    "decision": "RAM warning",
+    "action": "Notified user",
+    "time": "2026-08-29T07:58:22.130046"
+  },
+  {
+    "trigger": "CPU=94%",
+    "decision": "High CPU alert",
+    "action": "Notified \u2014 top process: None",
+    "time": "2026-08-29T07:58:56.142437"
+  }
+]

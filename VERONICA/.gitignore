@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment/secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Runtime/generated data
+data/agentic_memory.json
+data/agentic_tasks.json
+data/decisions_log.json
+data/emotion_state.json
+data/memory.json
+data/rational_state.json
+data/reminders.json
+data/usage_log.json
+data/utility_history.json
+data/activity/
+
+# Face recognition data / personal biometric data
+data/faces/
+data/face_model.yml
+
+# Local screenshots
+data/course_screenshot.png

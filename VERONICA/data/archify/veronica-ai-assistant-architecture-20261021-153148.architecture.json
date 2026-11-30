@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "VERONICA AI Assistant Architecture",
+    "output": "veronica-ai-assistant-architecture-20261021-153148.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "userdescription1",
+      "type": "external",
+      "label": "User Description (S…",
+      "sublabel": "Client Interaction",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "userdescription2",
+      "type": "frontend",
+      "label": "User Description (F…",
+      "sublabel": "Client Interaction",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "userdescription3",
+      "type": "backend",
+      "label": "Server Request",
+      "sublabel": "Application Layer",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "userdescription4",
+      "type": "database",
+      "label": "Database Query",
+      "sublabel": "Data Storage",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "userdescription5",
+      "type": "cloud",
+      "label": "Cloud Deployment",
+      "sublabel": "Infrastructure",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [],
+  "cards": []
+}

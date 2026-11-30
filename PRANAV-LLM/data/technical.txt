@@ -1,0 +1,38 @@
+
+COMPUTER SCIENCE
+
+A computer is an electronic device that processes information according to instructions.
+
+A computer system contains hardware and software. Hardware includes the processor, memory, storage devices, keyboard, and display. Software contains programs and instructions that tell the hardware what to do.
+
+A CPU executes instructions and performs calculations. RAM stores data temporarily while programs are running. A storage device keeps information even when the computer is turned off.
+
+PROGRAMMING
+
+Programming is the process of writing instructions that a computer can execute. A programming language provides rules and structures for expressing those instructions.
+
+Python is a high-level programming language. It supports variables, functions, classes, modules, and many libraries.
+
+A variable stores a value. A function groups reusable instructions. A loop repeats a block of code. A conditional statement selects an action based on a condition.
+
+ARTIFICIAL INTELLIGENCE
+
+Artificial intelligence is a branch of computer science that develops systems capable of performing tasks that normally require human intelligence.
+
+Machine learning is a field of artificial intelligence in which a computer learns patterns from examples.
+
+Deep learning uses neural networks with multiple layers to learn complex representations.
+
+A neural network contains interconnected computational units called neurons. These units process numerical values using weights, biases, and activation functions.
+
+LANGUAGE MODELS
+
+A language model learns statistical patterns in sequences of tokens and predicts the next token.
+
+A tokenizer converts text into token IDs. An embedding layer converts token IDs into vectors.
+
+A Transformer uses attention mechanisms to process relationships between tokens.
+
+A decoder-only Transformer uses causal attention. Each position can attend to earlier positions and itself, but not future positions.
+
+PRANAV LLM is a custom decoder-only Transformer project. It uses byte-level BPE tokenization, token embeddings, rotary positional embeddings, causal self-attention, feed-forward networks, and next-token prediction.

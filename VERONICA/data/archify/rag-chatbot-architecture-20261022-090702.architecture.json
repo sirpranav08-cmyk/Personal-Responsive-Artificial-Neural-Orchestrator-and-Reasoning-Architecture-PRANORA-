@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261022-090702.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "retrieval_augmented_generation",
+      "type": "backend",
+      "label": "RAG Retrieval-Augme…",
+      "sublabel": "Internal System",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "text_preprocessing",
+      "type": "backend",
+      "label": "Text Preprocessing",
+      "sublabel": "Backend System",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "tokenization",
+      "type": "external",
+      "label": "Tokenization",
+      "sublabel": "External Service",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "entities_extraction",
+      "type": "frontend",
+      "label": "Entities Extraction",
+      "sublabel": "Frontend System",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "knowledge_graph_generation",
+      "type": "backend",
+      "label": "Knowledge Graph Gen…",
+      "sublabel": "Backend System",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "dialog_optimization",
+      "type": "frontend",
+      "label": "Dialog Optimization",
+      "sublabel": "Frontend System",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "evaluation",
+      "type": "external",
+      "label": "Evaluation",
+      "sublabel": "External Service",
+      "pos": [
+        400,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "retrieval_augmented_generation_retrieve_input",
+      "from": "retrieval_augmented_generation",
+      "to": "text_preprocessing",
+      "label": "Retrieval-Augmented Generation"
+    },
+    {
+      "id": "retrieval_augmented_generation_generate_output",
+      "from": "retrieval_augmented_generation",
+      "to": "entities_extraction",
+      "label": "Retrieval-Augmented Generation"
+    },
+    {
+      "id": "text_preprocessing_text_input",
+      "from": "text_preprocessing",
+      "to": "dialog_optimization",
+      "label": "Text Preprocessing Input"
+    },
+    {
+      "id": "entities_extraction_entities_output",
+      "from": "entities_extraction",
+      "to": "evaluation",
+      "label": "Entities Extraction Output"
+    }
+  ],
+  "cards": [
+    {
+      "id": "retrieval-augmented-generation_card1",
+      "type": "dialogflow",
+      "label": "RAG Retrieval-Augmented Generation Dialogflow Card"
+    },
+    {
+      "id": "text-preprocessing_card2",
+      "type": "dialogflow",
+      "label": "Text Preprocessing Dialogflow Card"
+    }
+  ]
+}

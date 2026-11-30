@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RAG Chatbot Architecture",
+    "output": "rag-chatbot-architecture-20261022-132159.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1120,
+      520
+    ]
+  },
+  "components": [
+    {
+      "id": "user_system_description",
+      "type": "external",
+      "label": "User's System Descr…",
+      "sublabel": "User",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "system_description_agent1",
+      "type": "frontend",
+      "label": "System Description…",
+      "sublabel": "Frontend",
+      "pos": [
+        220,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "system_description_agent2",
+      "type": "frontend",
+      "label": "System Description…",
+      "sublabel": "Frontend",
+      "pos": [
+        400,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_system_description_card1",
+      "type": "messagebus",
+      "label": "Card 1: User's syst…",
+      "sublabel": "",
+      "pos": [
+        580,
+        180
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "system_description_agent3",
+      "type": "database",
+      "label": "System Description…",
+      "sublabel": "Database",
+      "pos": [
+        40,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "user_system_description_card2",
+      "type": "messagebus",
+      "label": "Card 2: User's syst…",
+      "sublabel": "",
+      "pos": [
+        220,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    },
+    {
+      "id": "system_description_agent4",
+      "type": "security",
+      "label": "System Description…",
+      "sublabel": "Security",
+      "pos": [
+        400,
+        360
+      ],
+      "size": [
+        138,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "system_description_agent1_to_system_description_agent2",
+      "from": "system_description_agent1",
+      "to": "system_description_agent2",
+      "label": "Frontend (Agent 1…"
+    },
+    {
+      "id": "system_description_agent2_to_user_system_description_card1",
+      "from": "system_description_agent2",
+      "to": "user_system_description_card1",
+      "label": "Frontend (Agent 2…"
+    }
+  ],
+  "cards": []
+}

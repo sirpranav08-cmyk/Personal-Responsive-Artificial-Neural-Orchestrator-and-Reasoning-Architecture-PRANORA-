@@ -1,0 +1,19 @@
+PRANAV LLM is a decoder-only Transformer language model.
+
+It learns to predict the next token from the tokens that came before it.
+
+The model uses token embeddings, rotary positional embeddings, causal self-attention, feed-forward layers, normalization, and next-token prediction.
+
+A tokenizer converts text into integer token IDs. This PRANAV tokenizer uses byte-level Byte Pair Encoding (BPE). It begins with all 256 possible byte values and learns frequent adjacent byte merges from the training text.
+
+Hello, world! This is a starter corpus for PRANAV LLM.
+
+PRANAV LLM is my custom language model project.
+
+தமிழ் மொழி ஆதரவு: வணக்கம்! இது PRANAV LLM திட்டத்திற்கான மாதிரி உரை.
+
+வணக்கம்! என் பெயர் பிரணவ்.
+
+நான் ஒரு மொழி மாதிரியை உருவாக்குகிறேன்.
+
+Unicode text is encoded as UTF-8 bytes, allowing the tokenizer to represent many languages.
