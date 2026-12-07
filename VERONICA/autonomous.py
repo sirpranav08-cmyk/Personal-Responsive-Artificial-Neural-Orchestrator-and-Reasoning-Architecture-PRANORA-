@@ -11,7 +11,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-DATA_DIR = Path("D:/jarvis-agent/agent/data")
+DATA_DIR = Path("D:/PRANORA/VERONICA/agent/data")
 DECISIONS_LOG = DATA_DIR / "decisions_log.json"
 
 # Decision history

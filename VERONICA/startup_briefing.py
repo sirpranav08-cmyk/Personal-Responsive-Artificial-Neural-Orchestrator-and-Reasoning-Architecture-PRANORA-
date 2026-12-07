@@ -8,8 +8,8 @@ from datetime import datetime
 from pathlib import Path
 import jarvis_voice
 
-FACTS_FILE = Path("D:/jarvis-agent/agent/data/facts.json")
-REMINDERS_FILE = Path("D:/jarvis-agent/agent/data/reminders.json")
+FACTS_FILE = Path("D:/PRANORA/VERONICA/agent/data/facts.json")
+REMINDERS_FILE = Path("D:/PRANORA/VERONICA/agent/data/reminders.json")
 
 def get_user_name():
     try:

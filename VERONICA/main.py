@@ -179,7 +179,7 @@ async def face_status():
 @app.get("/reminders")
 async def get_reminders_api():
     from pathlib import Path
-    f = Path("D:/jarvis-agent/agent/data/reminders.json")
+    f = Path("D:/PRANORA/VERONICA/agent/data/reminders.json")
     if not f.exists():
         return {"reminders": []}
     data = json.loads(f.read_text())

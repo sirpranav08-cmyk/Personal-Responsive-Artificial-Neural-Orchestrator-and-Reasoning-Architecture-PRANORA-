@@ -1,0 +1,13 @@
+# Additional dependencies for the unified VERONICA application (veronica/).
+# Install with:  pip install -r requirements.txt -r requirements-unified.txt
+#
+# Already covered by the existing requirements.txt:
+#   fastapi, uvicorn[standard], httpx, psutil, ollama, chromadb
+# Optional but used by existing modules (voice_input.py / jarvis_voice.py):
+#   faster-whisper, sounddevice, scipy, pyttsx3, python-dotenv
+
+python-multipart>=0.0.9
+pypdf>=4.2.0
+python-dotenv>=1.0.0
+pyttsx3>=2.90
+faster-whisper>=1.0.0

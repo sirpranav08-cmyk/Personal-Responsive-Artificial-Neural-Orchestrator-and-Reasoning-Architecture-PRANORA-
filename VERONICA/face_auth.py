@@ -9,7 +9,7 @@ import time
 import subprocess
 from pathlib import Path
 
-FACES_DIR = Path("D:/jarvis-agent/agent/data/faces")
+FACES_DIR = Path("D:/PRANORA/VERONICA/agent/data/faces")
 FACES_DIR.mkdir(parents=True, exist_ok=True)
 
 # OpenCV face detector — built in, no downloads needed
@@ -18,7 +18,7 @@ import sys
 CASCADE_PATH = None
 for path in [
     r"C:\Users\Admin\AppData\Local\Programs\Python\Python314\Lib\site-packages\cv2\data\haarcascade_frontalface_default.xml",
-    r"D:\jarvis-agent\agent\.venv\Lib\site-packages\cv2\data\haarcascade_frontalface_default.xml",
+    r"D:\PRANORA\VERONICA\.venv\Lib\site-packages\cv2\data\haarcascade_frontalface_default.xml",
 ]:
     if os.path.exists(path):
         CASCADE_PATH = path
@@ -27,7 +27,7 @@ for path in [
 if not CASCADE_PATH:
     # Download it
     import urllib.request
-    CASCADE_PATH = "D:/jarvis-agent/agent/data/haarcascade.xml"
+    CASCADE_PATH = "D:/PRANORA/VERONICA/agent/data/haarcascade.xml"
     urllib.request.urlretrieve(
         "https://raw.githubusercontent.com/opencv/opencv/master/data/haarcascades/haarcascade_frontalface_default.xml",
         CASCADE_PATH
@@ -37,8 +37,8 @@ if not CASCADE_PATH:
 detector = cv2.CascadeClassifier(CASCADE_PATH)
 recognizer = cv2.face.LBPHFaceRecognizer_create()
 
-TRAINED_MODEL = Path("D:/jarvis-agent/agent/data/face_model.yml")
-LABELS_FILE = Path("D:/jarvis-agent/agent/data/face_labels.txt")
+TRAINED_MODEL = Path("D:/PRANORA/VERONICA/agent/data/face_model.yml")
+LABELS_FILE = Path("D:/PRANORA/VERONICA/agent/data/face_labels.txt")
 
 labels = {}  # id -> name
 

@@ -2,7 +2,6 @@
 import json
 import asyncio
 import re
-from ollama import AsyncClient
 from core.config import Config
 from memory.manager import MemoryManager
 from tools.registry import ToolRegistry
@@ -110,9 +109,11 @@ KEYWORD_TOOLS = [
 
 def detect_tool_from_keywords(text):
     lower = text.lower().strip()
-    
+    # Direct reminder command — no Ollama required
+    if lower in ["/reminder", "reminder", "/reminders", "reminders"]:
+        return "get_reminders", {}
     # Archify requests must be handled before generic "open <app>" parsing.
-    
+
     # Route Archify generation requests before generic "open <app>" parsing.
     if any(phrase in lower for phrase in [
         "archify",
@@ -220,7 +221,7 @@ def detect_tool_from_keywords(text):
     if any(w in lower for w in ["ask groq", "groq"]):
         q = re.sub(r'ask|groq', '', lower).strip()
         return "ask_groq", {"question": q or text}
-    
+
     # ── Full PC control ──────────────────────────────────────────
     if any(w in lower for w in ["shutdown", "shut down", "turn off pc",
                                   "turn off laptop"]):
@@ -307,7 +308,7 @@ def detect_tool_from_keywords(text):
                                   "you can't do", "add ability"]):
         cap = re.sub(r'learn to|teach yourself|generate tool|create ability|you cant do|add ability', '', lower).strip()
         return "generate_tool", {"capability": cap or text}
-    
+
     if any(w in lower for w in ["weather in", "weather of",
                                   "temperature in", "how is weather"]):
         city = re.sub(r'weather|temperature|in|of|what|is|the|how|like',
@@ -330,7 +331,7 @@ def detect_tool_from_keywords(text):
     full_url = _re.search(r'https?://\S+', text)
     if full_url:
         return "open_url", {"url": full_url.group()}
-    
+
     # ── Face authentication ──────────────────────────────────────
     if any(w in lower for w in ["scan my face", "scan face", "face scan",
                                   "recognize me", "authenticate face",
@@ -356,7 +357,7 @@ def detect_tool_from_keywords(text):
                            lower)
         if emotion:
             return "set_emotion", {"emotion": emotion.group()}
-    
+
      # ── Face auth ─────────────────────────────────────────────────
     if any(w in lower for w in ["register my face", "register face",
                                   "setup face", "add my face"]):
@@ -374,7 +375,7 @@ def detect_tool_from_keywords(text):
                  "hey veronica", "good morning", "good afternoon",
                  "good evening", "good night", "greetings"]:
         return "speak_greeting", {}
-    
+
     # ── Full control keywords ─────────────────────────────────────
     if any(w in lower for w in ["weather", "what is the weather",
                                   "how is the weather"]):
@@ -405,7 +406,7 @@ def detect_tool_from_keywords(text):
             query = query.replace(skip, "")
         query = query.strip(" .,") or "trending songs"
         return "youtube_search", {"query": query}
-    
+
     if any(w in lower for w in ["translate", "translate this", "in tamil",
                                   "in hindi", "in french"]):
         lang = "ta" if "tamil" in lower else "hi" if "hindi" in lower else "fr" if "french" in lower else "en"
@@ -419,7 +420,7 @@ def detect_tool_from_keywords(text):
     if any(w in lower for w in ["weather in", "weather of", "temperature in"]):
         city = re.sub(r'weather|temperature|in|of|what|is|the', '', lower).strip()
         return "get_weather", {"city": city or "Coimbatore"}
-    
+
     # ── Creator ──────────────────────────────────────────────────
     if any(w in lower for w in ["i am your creator", "i am your crater",
                                   "i am your creater", "i made you",
@@ -611,7 +612,6 @@ def detect_tool_from_keywords(text):
 class JarvisAgent:
     def __init__(self, config: Config):
         self.config = config
-        self.client = AsyncClient(host=config.ollama_base_url)
         self.memory = MemoryManager(config)
         self.tools = ToolRegistry()
         self.agentic = AgenticManager(config, self.tools)
@@ -621,19 +621,10 @@ class JarvisAgent:
 
     async def stream(self, user_input: str):
         self.memory.add_user(user_input)
-    
+
         # Keyword detection first
         tool_name, tool_args = detect_tool_from_keywords(user_input)
 
-        if is_agentic_goal(user_input):
-            print(f"[Agentic] Goal: {user_input}")
-            yield {"type": "token", "content": "Activating agentic mode, Sir...\n"}
-            summary = await self.agentic.run_goal(user_input)
-            yield {"type": "token", "content": summary}
-            self.memory.add_assistant(summary)
-            yield {"type": "done"}
-            return
-        
         if tool_name:
             # Instant responses
             if tool_name == "speak_creator":
@@ -702,6 +693,16 @@ class JarvisAgent:
             yield {"type": "done"}
             return
 
+        if is_agentic_goal(user_input):
+            print(f"[Agentic] Goal: {user_input}")
+            yield {"type": "token", "content": "Activating agentic mode, Sir...\n"}
+            summary = await self.agentic.run_goal(user_input)
+            yield {"type": "token", "content": summary}
+            self.memory.add_assistant(summary)
+            yield {"type": "done"}
+            return
+
+
         # LLM conversation
         selected_model = detect_model(user_input) if USE_ROUTER else self.config.model
         if USE_ROUTER and selected_model != self.config.model:
@@ -718,7 +719,7 @@ class JarvisAgent:
 
             full_response = ""
             async for token in stream_best(
-                user_input, task_type, self._build_system()
+                user_input, task_type, self._build_messages()[0]['content']
             ):
                 full_response += token
                 yield {"type": "token", "content": token}
@@ -727,41 +728,14 @@ class JarvisAgent:
             yield {"type": "done"}
             return
         except Exception as e:
-            print(f"[MultiModel] Falling back to Ollama: {e}")
-
-        try:
-            messages = self._build_messages()
-            full_response = ""
-
-            async for part in await self.client.chat(
-                model=selected_model,
-                messages=messages,
-                stream=True,
-                options={"temperature": self.config.temperature}
-            ):
-                token = part["message"]["content"]
-                full_response += token
-                yield {"type": "token", "content": token}
-
-            # Add emotional coloring
-            user_emotion = emotions.detect_user_emotion(user_input)
-            emotional_response = emotions.add_emotion_to_response(
-                full_response.strip(), "task", user_emotion
-            )
-            # Send emotion state to UI
-            emotion_state = emotions.get_current_emotion()
-            yield {"type": "emotion", "state": emotion_state}
-            self.memory.add_assistant(emotional_response.strip())
-            yield {"type": "done"}
-        except Exception as e:
-            print(f"[VERONICA] LLM Error: {e}")
-            err = str(e)
-            if "connection" in err.lower():
-                reply = "Ollama is not running, Sir. Please start Ollama first."
-            elif "model" in err.lower():
-                reply = f"Model '{selected_model}' not found, Sir. Run: ollama pull {selected_model}"
-            else:
-                reply = f"I encountered an error, Sir: {err[:100]}"
+            print(f"[MultiModel] Router failed; trying PRANAV directly: {e}")
+            try:
+                from core.pranav_adapter import generate as pranav_generate
+                reply = await pranav_generate(user_input, self._build_messages()[0]['content'])
+                self.memory.add_assistant(reply.strip())
+            except Exception as fallback_error:
+                print(f"[PRANAV] Fallback failed: {fallback_error}")
+                reply = f"PRANAV inference error: {str(fallback_error)[:160]}"
             yield {"type": "token", "content": reply}
             yield {"type": "done"}
 

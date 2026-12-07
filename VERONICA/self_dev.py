@@ -16,7 +16,7 @@ from datetime import datetime
 from collections import Counter
 
 # ── PATHS ─────────────────────────────────────────────────────────
-DATA_DIR = Path("D:/jarvis-agent/agent/data")
+DATA_DIR = Path("D:/PRANORA/VERONICA/agent/data")
 LEARN_FILE = DATA_DIR / "learned_patterns.json"
 ERROR_LOG = DATA_DIR / "error_log.json"
 USAGE_LOG = DATA_DIR / "usage_log.json"

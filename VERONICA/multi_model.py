@@ -1,6 +1,6 @@
 """
 VERONICA Multi-Model AI Router
-Connects to Gemini, Groq, Together, Claude + local Ollama
+Connects to Gemini, Groq, Claude + PRANAV local LLM
 """
 import os
 import asyncio
@@ -44,14 +44,7 @@ CLOUD_MODELS = {
 }
 
 LOCAL_MODELS = {
-    "tinyllama":        "greetings, quick",
-    "llama3.2:1b":      "general chat",
-    "llama3.2:latest":  "explanations",
-    "deepseek-r1:1.5b": "math, reasoning",
-    "codellama:latest": "coding",
-    "gemma2:2b":        "creative",
-    "mistral:latest":   "complex",
-    "phi3:mini":        "science",
+    "PRANAV": "local custom PyTorch Transformer"
 }
 import os
 os.environ.pop("GOOGLE_API_KEY", None)  # Remove conflicting key
@@ -169,19 +162,19 @@ def select_best_model(task_type: str, prefer_cloud: bool = False) -> tuple:
     if task_type == "code":
         if GROQ_KEY:
             return "groq", "llama-3.1-8b-instant"
-        return "local", "codellama:latest"
+        return "local", "PRANAV"
 
     # Creative
     if task_type in ["creative", "email", "story"]:
         if GROQ_KEY:
             return "groq", "mixtral-8x7b-32768"
-        return "local", "gemma2:2b"
+        return "local", "PRANAV"
 
     # Math/reasoning
     if task_type in ["math", "reasoning"]:
         if GROQ_KEY:
             return "groq", "llama-3.1-8b-instant"
-        return "local", "deepseek-r1:1.5b"
+        return "local", "PRANAV"
 
     # General — Groq first (faster than Gemini)
     if GROQ_KEY:
@@ -190,7 +183,7 @@ def select_best_model(task_type: str, prefer_cloud: bool = False) -> tuple:
         return "gemini", "gemini-3.7-flash"
     if CLAUDE_KEY:
         return "claude", "claude-3-haiku-20240307"
-    return "local", "llama3.2:1b"
+    return "local", "PRANAV"
 
 async def ask_best(prompt: str, task_type: str = "general",
                   system: str = "") -> str:
@@ -208,19 +201,9 @@ async def ask_best(prompt: str, task_type: str = "general",
         result = await ask_claude(prompt, system)
         if result: return result
 
-    # Fallback to local Ollama
-    from ollama import AsyncClient
-    client = AsyncClient()
-    msgs = []
-    if system:
-        msgs.append({"role": "system", "content": system})
-    msgs.append({"role": "user", "content": prompt})
-    resp = await client.chat(
-        model="llama3.2:1b",
-        messages=msgs,
-        stream=False
-    )
-    return resp["message"]["content"]
+    # Local fallback: PRANAV
+    from core.pranav_adapter import generate as pranav_generate
+    return await pranav_generate(prompt, system)
 
 async def stream_best(prompt: str, task_type: str = "general",
                      system: str = ""):
@@ -237,19 +220,13 @@ async def stream_best(prompt: str, task_type: str = "general",
             yield chunk
         return
 
-    # Fallback to Ollama
-    from ollama import AsyncClient
-    client = AsyncClient()
-    msgs = []
-    if system:
-        msgs.append({"role": "system", "content": system})
-    msgs.append({"role": "user", "content": prompt})
-    async for part in await client.chat(
-        model="llama3.2:1b",
-        messages=msgs,
-        stream=True
-    ):
-        yield part["message"]["content"]
+    # Local fallback: PRANAV
+    from core.pranav_adapter import generate as pranav_generate
+    response = await pranav_generate(prompt, system)
+    if response:
+        yield response
+    return
+
 
 def get_available_models() -> dict:
     """Get list of all available models."""

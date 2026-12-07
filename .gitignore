@@ -1,5 +1,4 @@
-@"
-__pycache__/
+﻿__pycache__/
 *.py[cod]
 .venv/
 venv/
@@ -14,4 +13,40 @@ build/
 .mypy_cache/
 .DS_Store
 Thumbs.db
-"@ | Set-Content .gitignore
+
+# Local databases and personal runtime data
+*.db
+*.sqlite
+*.sqlite3
+VERONICA/agent/data/*.json
+VERONICA/agent/data/chroma/
+
+# Backups and temporary files
+**/backups/
+*.bak
+*.before-*.bak
+*.python-preserved
+
+# Model checkpoints (large binary files)
+*.pt
+*.pth
+*.ckpt
+
+# Local tooling
+.archify/
+
+# VERONICA local runtime data and personal state
+VERONICA/agent/data/
+VERONICA/data/agi/
+
+# PRANAV-LLM temporary SFT data and experiment artifacts
+PRANAV-LLM/data/sft/cleaned_stage/
+PRANAV-LLM/data/sft/pre_dedup_backup/
+PRANAV-LLM/data/sft/**/*.bak
+PRANAV-LLM/training/sft/**/*.bak
+PRANAV-LLM/training/sft/*.before_*.py
+PRANAV-LLM/training/sft/__pycache__/
+
+# VERONICA obsolete local desktop backups
+VERONICA/desktop/*.backup
+VERONICA/desktop/*.python-preserved

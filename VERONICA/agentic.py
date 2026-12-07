@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from collections import deque
 
-DATA_DIR = Path("D:/jarvis-agent/agent/data")
+DATA_DIR = Path("D:/PRANORA/VERONICA/agent/data")
 TASKS_FILE = DATA_DIR / "agentic_tasks.json"
 MEMORY_FILE = DATA_DIR / "agentic_memory.json"
 DATA_DIR.mkdir(parents=True, exist_ok=True)

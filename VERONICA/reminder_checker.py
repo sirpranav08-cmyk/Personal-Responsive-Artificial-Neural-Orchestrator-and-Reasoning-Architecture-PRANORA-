@@ -2,7 +2,7 @@ import json, time, os, subprocess
 from datetime import datetime
 from pathlib import Path
 
-REMINDERS_FILE = Path("D:/jarvis-agent/agent/data/reminders.json")
+REMINDERS_FILE = Path("D:/PRANORA/VERONICA/agent/data/reminders.json")
 
 def show_notification(message):
     import jarvis_voice

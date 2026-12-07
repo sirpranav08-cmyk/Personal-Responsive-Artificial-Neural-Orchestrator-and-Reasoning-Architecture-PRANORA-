@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a40a1103-0541-4d73-a2ae-174e4a8d4708",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\PRANORA\\.archify\\architecture-pranora-20261203-045900\\candidate.json",
+  "output": "D:\\PRANORA\\docs\\pranora-architecture.html",
+  "specification": {
+    "sha256": "ec08ff0b26bf6e5978c7d42c67fa78c786f670cfd05cf783744217e50c56dc5c",
+    "bytes": 16787
+  },
+  "artifact": {
+    "sha256": "d6ab82238ecf2478e0bec78f4fe0f3c5c1c6f66c18c6790b552119999e2cce3f",
+    "bytes": 872420
+  }
+}

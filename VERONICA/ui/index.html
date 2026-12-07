@@ -1,0 +1,85 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="VERONICA â€” personal AI assistant powered by PRANORA. Dream, Learn, Assist, Evolve." />
+<title>VERONICA â€” Powered by PRANORA</title>
+<link rel="stylesheet" href="assets/css/app.css?v=1.0.0" />
+<link rel="stylesheet" href="assets/css/redesign.css?v=1.0.0" />
+</head>
+<body>
+
+<div id="boot" class="boot">
+  <div class="boot-ring"></div>
+  <h1>VERONICA</h1>
+  <div class="sub">Powered by PRANORA</div>
+  <div class="state" id="boot-state">Connecting to the local backendâ€¦</div>
+  <div class="hint" id="boot-hint" hidden></div>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <div class="brand-orb">V</div>
+        <div>
+          <div class="brand-name">VERONICA</div>
+          <div class="brand-sub">PRANORA</div>
+        </div>
+      </div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Main navigation"></nav>
+    <div class="sidebar-foot">
+      <div class="row">
+        <span>Backend</span>
+        <span class="pill" id="side-status"><span class="dot"></span><span data-role="text">checking</span></span>
+      </div>
+      <div class="row">
+        <span>Model</span>
+        <span class="pill mono" id="side-model"><span data-role="text">â€”</span></span>
+      </div>
+      <div class="tagline">Dream â€¢ Learn â€¢ Assist â€¢ Evolve</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="nav-toggle" aria-label="Open navigation" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="topbar-title">
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-subtitle">Assistant overview</p>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="topbar-meta">
+        <span class="pill mono model-pill" id="top-model"><span class="dot"></span><span data-role="text">model</span></span>
+        <span class="pill" id="top-status"><span class="dot"></span><span data-role="text">connecting</span></span>
+        <span class="pill mono" id="top-clock">--:--:--</span>
+      </div>
+    </header>
+    <section class="view" id="view" aria-live="polite"></section>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="modal-root"></div>
+
+<script src="assets/js/core.js?v=1.0.0"></script>
+<script src="assets/js/pages/dashboard.js?v=1.0.0"></script>
+<script src="assets/js/pages/chat.js?v=1.0.0"></script>
+<script src="assets/js/pages/voice.js?v=1.0.0"></script>
+<script src="assets/js/pages/neural.js?v=1.0.0"></script>
+<script src="assets/js/pages/models.js?v=1.0.0"></script>
+<script src="assets/js/pages/memory.js?v=1.0.0"></script>
+<script src="assets/js/pages/automation.js?v=1.0.0"></script>
+<script src="assets/js/pages/files.js?v=1.0.0"></script>
+<script src="assets/js/pages/analytics.js?v=1.0.0"></script>
+<script src="assets/js/pages/settings.js?v=1.0.0"></script>
+<script src="assets/js/pages/status.js?v=1.0.0"></script>
+<script src="assets/js/app.js?v=1.0.0"></script>
+</body>
+</html>
+

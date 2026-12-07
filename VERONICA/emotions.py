@@ -9,7 +9,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-DATA_DIR = Path("D:/jarvis-agent/agent/data")
+DATA_DIR = Path("D:/PRANORA/VERONICA/agent/data")
 EMOTION_FILE = DATA_DIR / "emotion_state.json"
 
 # ── EMOTION STATES ────────────────────────────────────────────────

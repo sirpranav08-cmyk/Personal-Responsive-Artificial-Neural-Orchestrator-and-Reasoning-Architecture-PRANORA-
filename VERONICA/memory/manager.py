@@ -21,8 +21,8 @@ class MemoryManager:
     def __init__(self, config: Config):
         self.config = config
         self.short_term = deque(maxlen=config.max_short_term)
-        self.memory_file = "D:/jarvis-agent/agent/data/memory.json"
-        self.facts_file = "D:/jarvis-agent/agent/data/facts.json"
+        self.memory_file = "D:/PRANORA/VERONICA/agent/data/memory.json"
+        self.facts_file = "D:/PRANORA/VERONICA/agent/data/facts.json"
         self.long_term = None
 
         # Create data directory

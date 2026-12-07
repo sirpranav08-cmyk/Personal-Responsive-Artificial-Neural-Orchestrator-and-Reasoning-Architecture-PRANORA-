@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
 
-DATA_DIR = Path("D:/jarvis-agent/agent/data")
+DATA_DIR = Path("D:/PRANORA/VERONICA/agent/data")
 RATIONAL_FILE = DATA_DIR / "rational_state.json"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 

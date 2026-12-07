@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 import re
 
-DATA_DIR = Path("D:/jarvis-agent/agent/data")
+DATA_DIR = Path("D:/PRANORA/VERONICA/agent/data")
 SHORTCUTS_FILE = DATA_DIR / "app_shortcuts.json"
 CONTEXT_FILE = DATA_DIR / "conversation_context.json"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
