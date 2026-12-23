@@ -1,19 +1,8 @@
-
-"""Train PRANAV's byte-level BPE tokenizer using training files only."""
-
 from __future__ import annotations
-
 import argparse
 from pathlib import Path
-
 from tokenizer import ByteBPE
-
-
 def read_text_files(paths: list[Path]):
-    """Read .txt files directly inside supplied folders.
-
-    Deliberately does not recurse into subfolders such as validation/.
-    """
     for path in paths:
         if path.is_file():
             if path.suffix.lower() == ".txt":

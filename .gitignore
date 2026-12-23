@@ -32,6 +32,19 @@ VERONICA/agent/data/chroma/
 *.pth
 *.ckpt
 
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+
+# Local credentials
+credentials.json
+service-account.json
+
 # Local tooling
 .archify/
 

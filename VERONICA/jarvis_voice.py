@@ -74,6 +74,63 @@ def _set_mic_paused(paused: bool):
     except Exception:
         pass
 
+def _play_wav_bytes(wav_bytes: bytes) -> bool:
+    """Play WAV bytes locally via sounddevice or Windows SoundPlayer."""
+    import io
+    import os
+    import tempfile
+    import wave
+
+    try:
+        import numpy as np  # type: ignore
+        import sounddevice as sd  # type: ignore
+
+        with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+            sr = wf.getframerate()
+            frames = wf.readframes(wf.getnframes())
+            audio = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+        sd.play(audio, sr)
+        sd.wait()
+        return True
+    except Exception:
+        pass
+
+    if os.name == "nt":
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".wav")
+        try:
+            tmp.write(wav_bytes)
+            tmp.close()
+            import winsound  # type: ignore
+
+            winsound.PlaySound(tmp.name, winsound.SND_FILENAME)
+            return True
+        except Exception:
+            pass
+        finally:
+            try:
+                os.unlink(tmp.name)
+            except OSError:
+                pass
+    return False
+
+
+def _speak_via_hybrid_profile(text: str) -> bool:
+    """Use PRANORA VoiceManager when a non-VERONICA profile (e.g., ULTRON) is active."""
+    try:
+        from veronica.voice import get_voice_manager  # type: ignore
+
+        mgr = get_voice_manager()
+        cfg = mgr.get_config()
+        if cfg.get("active_profile", "VERONICA") == "VERONICA":
+            return False
+        wav_bytes, meta = mgr.synthesize_sync(text)
+        print(f"[Voice] Profile={meta.get('profile')} Provider={meta.get('provider')}")
+        return _play_wav_bytes(wav_bytes)
+    except Exception as exc:
+        print(f"[Voice] Hybrid voice playback fallback: {exc}")
+        return False
+
+
 def speak(text: str, emotion: str = None):
     global _speaking
 
@@ -86,6 +143,10 @@ def speak(text: str, emotion: str = None):
     try:
         clean = clean_text(text)
         if not clean or len(clean) < 3:
+            return
+
+        _set_mic_paused(True)
+        if _speak_via_hybrid_profile(clean):
             return
 
         safe = clean.replace("'", " ").replace('"', ' ').replace('\n', ' ')
@@ -103,7 +164,6 @@ $s.Volume = 100
 $s.Speak('{safe}')
 $s.Dispose()
 """
-        _set_mic_paused(True)
         subprocess.run(
             ["powershell", "-WindowStyle", "Hidden", "-Command", script],
             timeout=30,

@@ -8,6 +8,7 @@ Desktop (Electron) and web both use the same backend and the same UI files.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -16,7 +17,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, automation, config, db, metrics, providers
+from . import __version__, automation, config, db, metrics, providers, wake_service
 from . import routes
 
 
@@ -47,6 +48,10 @@ async def lifespan(app: FastAPI):
     report = db.migrate_legacy_data()
     metrics.start()
     automation.start()
+    try:
+        wake_service.get_wake_service().start(asyncio.get_running_loop())
+    except Exception as exc:
+        logger.warning("Wake-word service could not start: %s", exc)
     await _bootstrap_active_model(logger)
     logger.info("VERONICA %s starting on http://%s:%s", __version__, config.HOST, config.PORT)
     if report["facts_imported"] or report["reminders_imported"]:
@@ -57,6 +62,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        wake_service.get_wake_service().stop()
         await automation.stop()
         await metrics.stop()
         logger.info("VERONICA server stopped")
@@ -111,8 +117,22 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Speech-Chars", "Content-Disposition"],
+        expose_headers=[
+            "X-Speech-Chars",
+            "X-Voice-Profile",
+            "X-TTS-Provider",
+            "X-TTS-Fallback-Used",
+            "Content-Disposition",
+        ],
     )
+
+    @app.middleware("http")
+    async def no_cache_ui_assets(request, call_next):
+        response = await call_next(request)
+        if not request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store, must-revalidate"
+        return response
+
     app.include_router(routes.router)
 
     # Compatibility with the legacy endpoints used by older tools.

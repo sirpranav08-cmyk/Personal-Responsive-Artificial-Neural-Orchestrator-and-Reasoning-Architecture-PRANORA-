@@ -61,16 +61,59 @@ class ProviderError(RuntimeError):
 
 
 def _key(name: str) -> str:
-    return os.getenv(name, "").strip()
+    raw = os.getenv(name, "").strip().strip('"').strip("'")
+    if raw.lower().startswith("bearer "):
+        raw = raw[7:].strip()
+    if raw.startswith(f"{name}="):
+        raw = raw[len(name) + 1 :].strip().strip('"').strip("'")
+    return raw
+
+
+def _extract_http_error(response: httpx.Response, label: str) -> str:
+    detail = f"HTTP {response.status_code}"
+    try:
+        payload = response.json()
+        if isinstance(payload, dict):
+            err = payload.get("error")
+            if isinstance(err, dict) and err.get("message"):
+                detail = f"HTTP {response.status_code}: {err['message']}"
+            elif isinstance(err, str) and err:
+                detail = f"HTTP {response.status_code}: {err}"
+            elif payload.get("message"):
+                detail = f"HTTP {response.status_code}: {payload['message']}"
+    except Exception:
+        pass
+    return f"{label} key/request failed ({detail})"
 
 
 # ── Ollama ──────────────────────────────────────────────────────────────────
 
+def _ollama_candidate_urls() -> list[str]:
+    urls = [config.OLLAMA_URL]
+    if "127.0.0.1" in config.OLLAMA_URL:
+        urls.append(config.OLLAMA_URL.replace("127.0.0.1", "localhost"))
+    elif "localhost" in config.OLLAMA_URL:
+        urls.append(config.OLLAMA_URL.replace("localhost", "127.0.0.1"))
+    return list(dict.fromkeys(urls))
+
+
 async def _ollama_tags() -> list[dict]:
-    async with httpx.AsyncClient(timeout=4.0) as client:
-        response = await client.get(f"{config.OLLAMA_URL}/api/tags")
-        response.raise_for_status()
-        payload = response.json()
+    last_exc: Exception | None = None
+    payload: dict[str, Any] = {}
+    for base_url in _ollama_candidate_urls():
+        try:
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                response = await client.get(f"{base_url}/api/tags")
+                response.raise_for_status()
+                payload = response.json()
+                break
+        except httpx.ConnectError as exc:
+            last_exc = exc
+            continue
+    else:
+        raise ProviderError(
+            f"Ollama is not running at {config.OLLAMA_URL} (launch Ollama or run 'ollama serve')."
+        ) from last_exc
     models = []
     for item in payload.get("models", []):
         details = item.get("details") or {}
@@ -97,32 +140,44 @@ async def _stream_ollama(model: str, messages: list[dict], temperature: float,
         "stream": True,
         "options": {"temperature": temperature},
     }
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
-        async with client.stream(
-            "POST", f"{config.OLLAMA_URL}/api/chat", json=payload
-        ) as response:
-            if response.status_code >= 400:
-                body = (await response.aread()).decode("utf-8", "ignore")
-                raise ProviderError(f"Ollama returned {response.status_code}: {body[:300]}")
-            async for line in response.aiter_lines():
-                if not line.strip():
-                    continue
-                try:
-                    chunk = json.loads(line)
-                except ValueError:
-                    continue
-                if chunk.get("error"):
-                    raise ProviderError(f"Ollama error: {chunk['error']}")
-                content = (chunk.get("message") or {}).get("content")
-                if content:
-                    yield content
-                if chunk.get("done"):
-                    if stats is not None:
-                        stats["tokens"] = chunk.get("eval_count")
-                        stats["prompt_tokens"] = chunk.get("prompt_eval_count")
-                        stats["eval_duration_ns"] = chunk.get("eval_duration")
-                        stats["done_reason"] = chunk.get("done_reason")
-                    break
+    last_exc: Exception | None = None
+    for base_url in _ollama_candidate_urls():
+        try:
+            async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
+                async with client.stream(
+                    "POST", f"{base_url}/api/chat", json=payload
+                ) as response:
+                    if response.status_code >= 400:
+                        body = (await response.aread()).decode("utf-8", "ignore")
+                        raise ProviderError(f"Ollama returned {response.status_code}: {body[:300]}")
+                    async for line in response.aiter_lines():
+                        if not line.strip():
+                            continue
+                        try:
+                            chunk = json.loads(line)
+                        except ValueError:
+                            continue
+                        if chunk.get("error"):
+                            raise ProviderError(f"Ollama error: {chunk['error']}")
+                        content = (chunk.get("message") or {}).get("content")
+                        if content:
+                            yield content
+                        if chunk.get("done"):
+                            if stats is not None:
+                                stats["tokens"] = chunk.get("eval_count")
+                                stats["prompt_tokens"] = chunk.get("prompt_eval_count")
+                                stats["eval_duration_ns"] = chunk.get("eval_duration")
+                                stats["done_reason"] = chunk.get("done_reason")
+                            break
+            last_exc = None
+            break
+        except httpx.ConnectError as exc:
+            last_exc = exc
+            continue
+    if last_exc is not None:
+        raise ProviderError(
+            f"Ollama is not running at {config.OLLAMA_URL} (launch Ollama or run 'ollama serve')."
+        ) from last_exc
     if stats is not None:
         stats.setdefault("streaming", True)
 
@@ -139,7 +194,8 @@ async def _openai_models(name: str) -> list[dict]:
             f"{meta['base_url']}/models",
             headers={"Authorization": f"Bearer {key}"},
         )
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise ProviderError(_extract_http_error(response, meta["label"]))
         payload = response.json()
     models = []
     for item in payload.get("data", []):
@@ -215,7 +271,15 @@ async def _gemini_models() -> list[dict]:
             "https://generativelanguage.googleapis.com/v1beta/models",
             headers={"x-goog-api-key": key},
         )
-        response.raise_for_status()
+        if response.status_code >= 400:
+            detail = f"HTTP {response.status_code}"
+            try:
+                err_obj = (response.json() or {}).get("error") or {}
+                if err_obj.get("message"):
+                    detail = f"HTTP {response.status_code}: {err_obj['message']}"
+            except Exception:
+                pass
+            raise ProviderError(f"Gemini key check failed ({detail})")
         payload = response.json()
     models = []
     unusable = ("tts", "embedding", "imagen", "image", "audio", "live", "veo")
@@ -290,6 +354,8 @@ async def _stream_gemini(model: str, messages: list[dict], temperature: float,
                     continue
                 for candidate in chunk.get("candidates", []):
                     for part in (candidate.get("content") or {}).get("parts", []):
+                        if part.get("thought"):
+                            continue
                         text = part.get("text")
                         if text:
                             yield text
@@ -308,7 +374,8 @@ async def _anthropic_models() -> list[dict]:
             "https://api.anthropic.com/v1/models",
             headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
         )
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise ProviderError(_extract_http_error(response, "Anthropic"))
         payload = response.json()
     return [
         {"id": item.get("id"), "label": item.get("display_name") or item.get("id"),
@@ -368,7 +435,17 @@ async def _stream_anthropic(model: str, messages: list[dict], temperature: float
 
 # ── PRANAV-LLM (experimental, local) ────────────────────────────────────────
 
-PRANAV_CHECKPOINT = config.PRANAV_DIR / "checkpoints" / "pranav_best.pt"
+PRANAV_PRO_CHECKPOINT = config.PRANAV_DIR / "checkpoints" / "sft" / "pranav_pro_best.pt"
+PRANAV_ULTRON_CHECKPOINT = config.PRANAV_DIR / "checkpoints" / "sft" / "pranav_ultron_best.pt"
+PRANAV_SFT_CHECKPOINT = config.PRANAV_DIR / "checkpoints" / "sft" / "pranav_sft_best.pt"
+PRANAV_BASE_CHECKPOINT = config.PRANAV_DIR / "checkpoints" / "pranav_best.pt"
+PRANAV_CHECKPOINT = (
+    PRANAV_PRO_CHECKPOINT if PRANAV_PRO_CHECKPOINT.is_file()
+    else (
+        PRANAV_ULTRON_CHECKPOINT if PRANAV_ULTRON_CHECKPOINT.is_file()
+        else (PRANAV_SFT_CHECKPOINT if PRANAV_SFT_CHECKPOINT.is_file() else PRANAV_BASE_CHECKPOINT)
+    )
+)
 PRANAV_TOKENIZER = config.PRANAV_DIR / "tokenizer" / "pranav_tokenizer.json"
 
 _pranav_state: dict[str, Any] = {
@@ -393,20 +470,40 @@ def _torch_available() -> tuple[bool, str | None]:
         return False, str(exc)
 
 
-def inspect_pranav_checkpoint() -> dict[str, Any]:
+def _current_pranav_checkpoint() -> Path:
+    global PRANAV_CHECKPOINT
+    if PRANAV_PRO_CHECKPOINT.is_file():
+        PRANAV_CHECKPOINT = PRANAV_PRO_CHECKPOINT
+    elif PRANAV_ULTRON_CHECKPOINT.is_file():
+        PRANAV_CHECKPOINT = PRANAV_ULTRON_CHECKPOINT
+    elif PRANAV_SFT_CHECKPOINT.is_file():
+        PRANAV_CHECKPOINT = PRANAV_SFT_CHECKPOINT
+    else:
+        PRANAV_CHECKPOINT = PRANAV_BASE_CHECKPOINT
+    return PRANAV_CHECKPOINT
+
+
+def inspect_pranav_checkpoint(force: bool = False) -> dict[str, Any]:
     """Read real metadata from the checkpoint without loading the model."""
     global _pranav_info_cache
-    if _pranav_info_cache is not None:
+    ckpt = _current_pranav_checkpoint()
+    if not force and _pranav_info_cache is not None and _pranav_info_cache.get("checkpoint_path") == str(ckpt):
         return _pranav_info_cache
 
     info: dict[str, Any] = {
         "provider": "pranav",
         "backend": "PyTorch (CPU)",
         "experimental": True,
-        "checkpoint_path": str(PRANAV_CHECKPOINT),
-        "checkpoint_exists": PRANAV_CHECKPOINT.is_file(),
+        "pro_trained": PRANAV_PRO_CHECKPOINT.is_file(),
+        "ultron_trained": PRANAV_ULTRON_CHECKPOINT.is_file(),
+        "tier": (
+            "pro" if ckpt == PRANAV_PRO_CHECKPOINT
+            else ("ultron" if ckpt == PRANAV_ULTRON_CHECKPOINT else "base")
+        ),
+        "checkpoint_path": str(ckpt),
+        "checkpoint_exists": ckpt.is_file(),
         "tokenizer_exists": PRANAV_TOKENIZER.is_file(),
-        "checkpoint_bytes": PRANAV_CHECKPOINT.stat().st_size if PRANAV_CHECKPOINT.is_file() else None,
+        "checkpoint_bytes": ckpt.stat().st_size if ckpt.is_file() else None,
         "step": None,
         "vocab_size": None,
         "parameters": None,
@@ -428,7 +525,7 @@ def inspect_pranav_checkpoint() -> dict[str, Any]:
     try:
         import torch
 
-        payload = torch.load(PRANAV_CHECKPOINT, map_location="cpu", weights_only=False)
+        payload = torch.load(ckpt, map_location="cpu", weights_only=False)
         info["step"] = payload.get("step")
         info["vocab_size"] = payload.get("vocab_size")
         model_config = payload.get("model_config") or {}
@@ -447,8 +544,8 @@ def inspect_pranav_checkpoint() -> dict[str, Any]:
     return info
 
 
-def pranav_status() -> dict[str, Any]:
-    info = inspect_pranav_checkpoint()
+def pranav_status(force: bool = False) -> dict[str, Any]:
+    info = inspect_pranav_checkpoint(force=force)
     return {
         "provider": "pranav",
         "label": PROVIDER_LABELS["pranav"],
@@ -463,14 +560,24 @@ def pranav_status() -> dict[str, Any]:
         "last_generation_seconds": _pranav_state["last_generation_seconds"],
         "generations": _pranav_state["generations"],
         "details": info,
+        "cag_mag": (
+            _pranav_adapter.cag_mag_stats()
+            if _pranav_adapter is not None and hasattr(_pranav_adapter, "cag_mag_stats")
+            else {"mode": "CAG+MAG (pending model load)"}
+        ),
         "note": (
-            "PRANAV-LLM is an experimental custom Transformer. It is not "
-            "production-ready and its sample-trained output is not reliable."
+            "PRANAV-LLM Pro is active (8 layers, 384 dim, 512 context + CAG/MAG grounding)."
+            if info.get("pro_trained")
+            else (
+                "PRANAV-LLM is running the ULTRON fine-tuned checkpoint."
+                if info.get("ultron_trained")
+                else "PRANAV-LLM is using the small sample checkpoint (run PRANAV-LLM/train-pro.bat to upgrade to PRANAV-LLM Pro)."
+            )
         ),
     }
 
 
-def _load_pranav_sync() -> Any:
+def _load_pranav_sync(force: bool = False) -> Any:
     """Import and construct the existing adapter (blocking). Runs in a thread."""
     start = time.perf_counter()
     base = str(config.BASE_DIR)
@@ -478,20 +585,23 @@ def _load_pranav_sync() -> Any:
         sys.path.insert(0, base)
     from core.pranav_adapter import get_pranav  # type: ignore
 
-    adapter = get_pranav()
+    adapter = get_pranav(force_reload=force)
     _pranav_state["load_seconds"] = round(time.perf_counter() - start, 2)
     return adapter
 
 
-async def load_pranav() -> dict[str, Any]:
+async def load_pranav(force: bool = False) -> dict[str, Any]:
     """Actually load the PRANAV model. Reports the real outcome."""
-    global _pranav_adapter
+    global _pranav_adapter, _pranav_info_cache
     async with _pranav_lock:
-        if _pranav_state["status"] == "loaded" and _pranav_adapter is not None:
-            return pranav_status()
+        if not force and _pranav_state["status"] == "loaded" and _pranav_adapter is not None:
+            latest = _current_pranav_checkpoint()
+            if getattr(_pranav_adapter, "checkpoint_path", None) == latest:
+                return pranav_status()
+        _pranav_info_cache = None
         _pranav_state.update(status="loading", error=None)
         try:
-            _pranav_adapter = await asyncio.to_thread(_load_pranav_sync)
+            _pranav_adapter = await asyncio.to_thread(_load_pranav_sync, force)
             _pranav_state.update(
                 status="loaded",
                 error=None,
@@ -500,30 +610,39 @@ async def load_pranav() -> dict[str, Any]:
         except Exception as exc:
             _pranav_adapter = None
             _pranav_state.update(status="error", error=f"{type(exc).__name__}: {exc}")
-    return pranav_status()
+    return pranav_status(force=True)
 
 
-async def _generate_pranav(messages: list[dict], stats: dict | None) -> str:
+async def _generate_pranav(
+    messages: list[dict], stats: dict | None, temperature: float = 0.4
+) -> str:
     global _pranav_adapter
     if _pranav_adapter is None:
         await load_pranav()
     if _pranav_adapter is None:
         raise ProviderError(_pranav_state.get("error") or "PRANAV model is not loaded")
 
-    system_parts = [m["content"] for m in messages if m["role"] == "system"]
     user_parts = [m["content"] for m in messages if m["role"] == "user"]
-    prompt = user_parts[-1] if user_parts else ""
-    if len(user_parts) > 1:
-        history = "\n".join(
-            f"{'User' if m['role'] == 'user' else 'Assistant'}: {m['content']}"
-            for m in messages if m["role"] in ("user", "assistant")
-        )
-        prompt = history
+    prompt = user_parts[-1].strip() if user_parts else ""
+    if not prompt:
+        raise ProviderError("Prompt is empty.")
 
     start = time.perf_counter()
     try:
+        memories = []
+        try:
+            from . import db as _db
+            memories = _db.list_memories()
+        except Exception:
+            memories = []
+
+        # Pass persistent MAG memories and recent conversation history alongside prompt.
         text = await asyncio.to_thread(
-            _pranav_adapter.generate, prompt, "\n".join(system_parts)
+            _pranav_adapter.generate,
+            prompt,
+            "",
+            memories=memories,
+            history=messages,
         )
     except Exception as exc:
         _pranav_state["last_error"] = str(exc)
@@ -557,8 +676,11 @@ async def list_models(provider: str, force: bool = False) -> list[dict]:
     elif provider == "pranav":
         models = [
             {
-                "id": "pranav_best",
-                "label": "PRANAV-LLM (pranav_best.pt)",
+                "id": (
+                    "pranav_pro" if PRANAV_PRO_CHECKPOINT.is_file()
+                    else ("pranav_ultron" if PRANAV_ULTRON_CHECKPOINT.is_file() else "pranav_best")
+                ),
+                "label": f"PRANAV-LLM ({_current_pranav_checkpoint().name})",
                 "provider": "pranav",
                 "experimental": True,
             }
@@ -599,7 +721,14 @@ async def provider_status(provider: str) -> dict:
         base.update(
             status="available" if status["available"] else "unavailable",
             detail=status["note"] if status["available"] else status["details"].get("error"),
-            models=[{"id": "pranav_best", "label": "pranav_best.pt", "provider": "pranav"}],
+            models=[{
+                "id": (
+                    "pranav_pro" if PRANAV_PRO_CHECKPOINT.is_file()
+                    else ("pranav_ultron" if PRANAV_ULTRON_CHECKPOINT.is_file() else "pranav_best")
+                ),
+                "label": _current_pranav_checkpoint().name,
+                "provider": "pranav",
+            }],
         )
         base["experimental"] = True
         base["load_status"] = status["load_status"]
@@ -670,7 +799,7 @@ async def stream_chat(
         async for chunk in _stream_anthropic(model, messages, temperature, stats):
             yield chunk
     elif provider == "pranav":
-        text = await _generate_pranav(messages, stats)
+        text = await _generate_pranav(messages, stats, temperature)
         if text:
             yield text
     else:

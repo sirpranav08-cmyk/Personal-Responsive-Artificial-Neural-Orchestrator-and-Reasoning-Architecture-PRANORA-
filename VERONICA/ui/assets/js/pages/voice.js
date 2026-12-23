@@ -1,4 +1,4 @@
-/* VERONICA — Voice Assistant (real microphone capture, STT and TTS) */
+/* VERONICA — Voice Assistant (real microphone capture, STT, Hybrid TTS & ULTRON profile) */
 (function () {
   'use strict';
   const VN = window.VN;
@@ -7,7 +7,7 @@
   VN.pages.voice = {
     key: 'voice',
     title: 'Voice Assistant',
-    subtitle: 'Microphone input, speech recognition and speech synthesis',
+    subtitle: 'Microphone input, speech recognition, hybrid TTS and ULTRON voice profile',
     icon: 'mic',
 
     async render(root) {
@@ -22,6 +22,23 @@
 
       const stt = status.stt || {};
       const tts = status.tts || {};
+      const providers = status.providers || tts.providers || {};
+      const profiles = status.profiles || tts.profiles || [];
+      let voiceCfg = status.config || tts.config || {
+        active_profile: 'VERONICA',
+        tts_mode: 'hybrid',
+        preferred_provider: 'offline',
+        audio_processing: {
+          enabled: true,
+          pitch: -3.5,
+          speed: 0.89,
+          bass: 1.25,
+          metallic_resonance: 0.16,
+          distortion: 0.03,
+          compression: true,
+          noise_reduction: true,
+        },
+      };
       let settings = {};
       try { settings = (await VN.api.get('/api/settings')).settings || {}; } catch { /* optional */ }
 
@@ -29,6 +46,14 @@
         '<option value="' + esc(v.id) + '"' + (settings.tts_voice === v.id ? ' selected' : '') + '>'
         + esc(v.name) + ' — ' + esc((v.languages || []).join(', ') || 'unknown language') + '</option>'
       )).join('');
+
+      const profileMap = {};
+      profiles.forEach((p) => { profileMap[p.name] = p; });
+      const activeProfile = voiceCfg.active_profile || 'VERONICA';
+      const dsp = voiceCfg.audio_processing || {};
+      const offlineSt = providers.offline || {};
+      const cloudSt = providers.cloud || {};
+      const veronicaSt = providers.veronica || {};
 
       root.innerHTML = `
         <div class="stack">
@@ -40,13 +65,17 @@
             </div></div>
             <div class="panel"><div class="stat">
               <div class="stat-label">${VN.icon('speaker')} Speech synthesis</div>
-              <div class="stat-value small ${tts.available ? 'green' : 'rose'}">${tts.available ? 'Available' : 'Unavailable'}</div>
-              <div class="stat-note">${esc(tts.engine || '')} · ${(tts.voices || []).length} voice(s)</div>
+              <div class="stat-value small ${tts.available ? 'green' : 'rose'}" id="stat-tts-state">${tts.available ? 'Available' : 'Unavailable'}</div>
+              <div class="stat-note" id="stat-tts-engine">${esc(tts.engine || '')} · ${esc(activeProfile)}</div>
             </div></div>
             <div class="panel"><div class="stat">
-              <div class="stat-label">${VN.icon('link')} Tamil voice</div>
-              <div class="stat-value small ${tts.tamil_voice_available ? 'green' : 'amber'}">${tts.tamil_voice_available ? 'Installed' : 'Not installed'}</div>
-              <div class="stat-note">${tts.tamil_voice_available ? 'Tamil speech available' : 'Falls back to the default system voice'}</div>
+              <div class="stat-label">${VN.icon('spark')} Active Voice Profile</div>
+              <div class="stat-value small" id="stat-profile-name">${esc(activeProfile)}</div>
+              <div class="stat-note" id="stat-provider-pills">
+                Offline: ${offlineSt.available ? 'ready' : 'unavailable'} ·
+                Cloud: ${cloudSt.available ? 'ready' : 'no key'} ·
+                SAPI5: ${veronicaSt.available ? 'ready' : 'unavailable'}
+              </div>
             </div></div>
           </section>
 
@@ -91,46 +120,126 @@
 
           <section class="grid cols-2">
             <div class="panel">
-              <div class="panel-head"><h3>Speak mode</h3><span class="spacer"></span>
-                <span class="badge">system voice</span></div>
+              <div class="panel-head"><h3>Voice Profile & Hybrid TTS</h3><span class="spacer"></span>
+                <span class="pill ${tts.available ? 'ok' : 'err'}" id="vp-status-pill"><span class="dot"></span><span id="vp-status-text">${esc(activeProfile)}</span></span></div>
               <div class="panel-body" style="display:grid;gap:12px">
-                <div class="field">
-                  <label for="tts-text">Text to speak</label>
-                  <textarea class="textarea" id="tts-text" placeholder="Type or paste text, then press Speak."></textarea>
-                </div>
-                <div class="grid cols-2">
+                <div class="grid cols-3">
                   <div class="field">
-                    <label for="tts-voice">Voice</label>
-                    <select class="select" id="tts-voice">
-                      <option value="">System default</option>
-                      ${voiceOptions}
+                    <label for="vp-profile">Voice profile</label>
+                    <select class="select" id="vp-profile">
+                      ${['VERONICA', 'ULTRON', 'NATURAL', 'CUSTOM'].map((p) =>
+                        '<option value="' + p + '"' + (activeProfile === p ? ' selected' : '') + '>' + p + '</option>'
+                      ).join('')}
                     </select>
                   </div>
                   <div class="field">
-                    <label for="tts-rate">Rate: <span id="tts-rate-value">${settings.tts_rate || 175}</span> wpm</label>
-                    <input class="input" type="range" id="tts-rate" min="100" max="300" step="5" value="${settings.tts_rate || 175}" />
+                    <label for="vp-mode">TTS mode</label>
+                    <select class="select" id="vp-mode">
+                      <option value="hybrid" ${(voiceCfg.tts_mode || 'hybrid') === 'hybrid' ? 'selected' : ''}>Hybrid (auto-fallback)</option>
+                      <option value="offline" ${voiceCfg.tts_mode === 'offline' ? 'selected' : ''}>Offline only</option>
+                      <option value="cloud" ${voiceCfg.tts_mode === 'cloud' ? 'selected' : ''}>Cloud preferred</option>
+                      <option value="veronica" ${voiceCfg.tts_mode === 'veronica' ? 'selected' : ''}>VERONICA legacy</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="vp-provider">Preferred provider</label>
+                    <select class="select" id="vp-provider">
+                      <option value="offline" ${(voiceCfg.preferred_provider || 'offline') === 'offline' ? 'selected' : ''}>Offline (Piper Neural)</option>
+                      <option value="cloud" ${voiceCfg.preferred_provider === 'cloud' ? 'selected' : ''}>Cloud (ElevenLabs)</option>
+                      <option value="veronica" ${voiceCfg.preferred_provider === 'veronica' ? 'selected' : ''}>VERONICA (SAPI5)</option>
+                    </select>
                   </div>
                 </div>
-                <div class="row wrap">
-                  <button class="btn primary" type="button" id="tts-play" ${tts.available ? '' : 'disabled'}>${VN.icon('play')} Speak</button>
-                  <button class="btn" type="button" id="tts-stop">${VN.icon('stop')} Stop</button>
-                  <span class="tiny dim">${esc(tts.error || '')}</span>
-                </div>
+                <div class="tiny dim" id="vp-desc">${esc((profileMap[activeProfile] && profileMap[activeProfile].description) || '')}</div>
+
                 <div class="divider"></div>
                 <div class="row" style="justify-content:space-between">
                   <div>
-                    <div class="small">Auto-speak replies</div>
-                    <div class="tiny dim">Read assistant answers aloud in the chat</div>
+                    <div class="small">Audio effects pipeline</div>
+                    <div class="tiny dim">Pitch, WSOLA speed, chest EQ, metallic resonance & limiter</div>
                   </div>
-                  <div class="switch ${settings.tts_auto_speak ? 'on' : ''}" id="tts-auto" role="switch" tabindex="0"></div>
+                  <div class="switch ${dsp.enabled ? 'on' : ''}" id="vp-dsp-enabled" role="switch" tabindex="0"></div>
+                </div>
+
+                <div class="grid cols-2">
+                  <div class="field">
+                    <label for="vp-pitch">Pitch: <span id="vp-pitch-val">${Number(dsp.pitch ?? -3.5).toFixed(1)}</span> st</label>
+                    <input class="input" type="range" id="vp-pitch" min="-10" max="8" step="0.5" value="${dsp.pitch ?? -3.5}" />
+                  </div>
+                  <div class="field">
+                    <label for="vp-speed">Speaking speed: <span id="vp-speed-val">${Number(dsp.speed ?? 0.89).toFixed(2)}</span>x</label>
+                    <input class="input" type="range" id="vp-speed" min="0.65" max="1.40" step="0.01" value="${dsp.speed ?? 0.89}" />
+                  </div>
+                  <div class="field">
+                    <label for="vp-metallic">Metallic intensity: <span id="vp-metallic-val">${Math.round((dsp.metallic_resonance ?? 0.16) * 100)}</span>%</label>
+                    <input class="input" type="range" id="vp-metallic" min="0" max="0.50" step="0.02" value="${dsp.metallic_resonance ?? 0.16}" />
+                  </div>
+                  <div class="field">
+                    <label for="vp-bass">Bass resonance: <span id="vp-bass-val">${Number(dsp.bass ?? 1.25).toFixed(2)}</span>x</label>
+                    <input class="input" type="range" id="vp-bass" min="0.70" max="1.70" step="0.05" value="${dsp.bass ?? 1.25}" />
+                  </div>
+                </div>
+
+                <div class="row wrap" style="justify-content:space-between">
+                  <div class="row" style="gap:10px">
+                    <span class="tiny">Compression</span>
+                    <div class="switch ${dsp.compression ? 'on' : ''}" id="vp-compression" role="switch" tabindex="0"></div>
+                  </div>
+                  <div class="row wrap">
+                    <button class="btn primary" type="button" id="vp-test" ${tts.available ? '' : 'disabled'}>${VN.icon('speaker')} Test voice</button>
+                    <button class="btn" type="button" id="vp-save">Save voice config</button>
+                  </div>
+                </div>
+                <div class="tiny dim" id="vp-runtime-info">
+                  Offline: ${esc(offlineSt.available ? ((offlineSt.models || []).map((m) => m.id).join(', ') || 'ready') : (offlineSt.error || 'unavailable'))}
+                  · Cloud: ${esc(cloudSt.available ? cloudSt.engine : (cloudSt.error || 'not configured'))}
                 </div>
               </div>
             </div>
 
-            <div class="panel">
-              <div class="panel-head"><h3>Session log</h3><span class="spacer"></span><span class="tiny dim">this session only</span></div>
-              <div class="panel-body tight" id="voice-log">
-                <div class="empty" style="padding:18px">No transcriptions yet in this session.</div>
+            <div class="stack">
+              <div class="panel">
+                <div class="panel-head"><h3>Speak mode</h3><span class="spacer"></span>
+                  <span class="badge">live synthesis</span></div>
+                <div class="panel-body" style="display:grid;gap:12px">
+                  <div class="field">
+                    <label for="tts-text">Text to speak</label>
+                    <textarea class="textarea" id="tts-text" placeholder="Type or paste text, then press Speak."></textarea>
+                  </div>
+                  <div class="grid cols-2">
+                    <div class="field">
+                      <label for="tts-voice">System voice (VERONICA / fallback)</label>
+                      <select class="select" id="tts-voice">
+                        <option value="">System default</option>
+                        ${voiceOptions}
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="tts-rate">Rate: <span id="tts-rate-value">${settings.tts_rate || 175}</span> wpm</label>
+                      <input class="input" type="range" id="tts-rate" min="100" max="300" step="5" value="${settings.tts_rate || 175}" />
+                    </div>
+                  </div>
+                  <div class="row wrap">
+                    <button class="btn primary" type="button" id="tts-play" ${tts.available ? '' : 'disabled'}>${VN.icon('play')} Speak</button>
+                    <button class="btn" type="button" id="tts-stop">${VN.icon('stop')} Stop</button>
+                    <span class="tiny dim" id="tts-last-meta">${esc(tts.error || '')}</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="row" style="justify-content:space-between">
+                    <div>
+                      <div class="small">Auto-speak replies</div>
+                      <div class="tiny dim">Read assistant answers aloud in the chat</div>
+                    </div>
+                    <div class="switch ${settings.tts_auto_speak ? 'on' : ''}" id="tts-auto" role="switch" tabindex="0"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head"><h3>Session log</h3><span class="spacer"></span><span class="tiny dim">this session only</span></div>
+                <div class="panel-body tight" id="voice-log">
+                  <div class="empty" style="padding:18px">No transcriptions yet in this session.</div>
+                </div>
               </div>
             </div>
           </section>
@@ -150,10 +259,151 @@
       const ttsVoice = root.querySelector('#tts-voice');
       const ttsRate = root.querySelector('#tts-rate');
       const ttsRateValue = root.querySelector('#tts-rate-value');
+      const ttsLastMeta = root.querySelector('#tts-last-meta');
+
+      const vpProfile = root.querySelector('#vp-profile');
+      const vpMode = root.querySelector('#vp-mode');
+      const vpProvider = root.querySelector('#vp-provider');
+      const vpDesc = root.querySelector('#vp-desc');
+      const vpDspEnabled = root.querySelector('#vp-dsp-enabled');
+      const vpCompression = root.querySelector('#vp-compression');
+      const vpPitch = root.querySelector('#vp-pitch');
+      const vpSpeed = root.querySelector('#vp-speed');
+      const vpMetallic = root.querySelector('#vp-metallic');
+      const vpBass = root.querySelector('#vp-bass');
+      const vpStatusText = root.querySelector('#vp-status-text');
+      const statProfileName = root.querySelector('#stat-profile-name');
+      const statTtsEngine = root.querySelector('#stat-tts-engine');
       const logs = [];
 
       let recorder = null;
       let lastText = '';
+
+      function applyDspToInputs(nextDsp) {
+        if (!nextDsp) return;
+        vpDspEnabled.classList.toggle('on', !!nextDsp.enabled);
+        vpCompression.classList.toggle('on', !!nextDsp.compression);
+        if (nextDsp.pitch !== undefined) {
+          vpPitch.value = nextDsp.pitch;
+          root.querySelector('#vp-pitch-val').textContent = Number(nextDsp.pitch).toFixed(1);
+        }
+        if (nextDsp.speed !== undefined) {
+          vpSpeed.value = nextDsp.speed;
+          root.querySelector('#vp-speed-val').textContent = Number(nextDsp.speed).toFixed(2);
+        }
+        if (nextDsp.metallic_resonance !== undefined) {
+          vpMetallic.value = nextDsp.metallic_resonance;
+          root.querySelector('#vp-metallic-val').textContent = Math.round(Number(nextDsp.metallic_resonance) * 100);
+        }
+        if (nextDsp.bass !== undefined) {
+          vpBass.value = nextDsp.bass;
+          root.querySelector('#vp-bass-val').textContent = Number(nextDsp.bass).toFixed(2);
+        }
+      }
+
+      function collectAudioProcessing() {
+        return {
+          enabled: vpDspEnabled.classList.contains('on'),
+          pitch: Number(vpPitch.value),
+          speed: Number(vpSpeed.value),
+          metallic_resonance: Number(vpMetallic.value),
+          bass: Number(vpBass.value),
+          compression: vpCompression.classList.contains('on'),
+        };
+      }
+
+      function updateStatusLabels(cfg, st) {
+        const prof = cfg.active_profile || 'VERONICA';
+        vpStatusText.textContent = prof;
+        statProfileName.textContent = prof;
+        if (st && st.engine) statTtsEngine.textContent = st.engine + ' · ' + prof;
+        if (profileMap[prof]) vpDesc.textContent = profileMap[prof].description || '';
+      }
+
+      async function saveVoiceConfig(patch, silent) {
+        try {
+          const res = await VN.api.patch('/api/voice/config', patch);
+          voiceCfg = res.config || voiceCfg;
+          updateStatusLabels(voiceCfg, res.status);
+          if (!silent) VN.toast('Voice configuration saved (' + voiceCfg.active_profile + ')', { type: 'ok' });
+          return res;
+        } catch (err) {
+          VN.toast(err.message, { type: 'err' });
+          return null;
+        }
+      }
+
+      vpProfile.addEventListener('change', async () => {
+        const nextProfile = vpProfile.value;
+        const preset = profileMap[nextProfile];
+        if (preset && preset.audio_processing) applyDspToInputs(preset.audio_processing);
+        await saveVoiceConfig({ active_profile: nextProfile }, false);
+      });
+
+      [vpMode, vpProvider].forEach((sel) => {
+        sel.addEventListener('change', async () => {
+          await saveVoiceConfig({
+            tts_mode: vpMode.value,
+            preferred_provider: vpProvider.value,
+          }, false);
+        });
+      });
+
+      const wireSwitch = (node, onChange) => {
+        const act = () => { node.classList.toggle('on'); if (onChange) onChange(); };
+        node.addEventListener('click', act);
+        node.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); }
+        });
+      };
+      wireSwitch(vpDspEnabled);
+      wireSwitch(vpCompression);
+
+      vpPitch.addEventListener('input', () => {
+        root.querySelector('#vp-pitch-val').textContent = Number(vpPitch.value).toFixed(1);
+      });
+      vpSpeed.addEventListener('input', () => {
+        root.querySelector('#vp-speed-val').textContent = Number(vpSpeed.value).toFixed(2);
+      });
+      vpMetallic.addEventListener('input', () => {
+        root.querySelector('#vp-metallic-val').textContent = Math.round(Number(vpMetallic.value) * 100);
+      });
+      vpBass.addEventListener('input', () => {
+        root.querySelector('#vp-bass-val').textContent = Number(vpBass.value).toFixed(2);
+      });
+
+      root.querySelector('#vp-save').addEventListener('click', async () => {
+        await saveVoiceConfig({
+          active_profile: vpProfile.value,
+          tts_mode: vpMode.value,
+          preferred_provider: vpProvider.value,
+          audio_processing: collectAudioProcessing(),
+        }, false);
+      });
+
+      root.querySelector('#vp-test').addEventListener('click', async () => {
+        const prof = vpProfile.value;
+        const customText = ttsText.value.trim();
+        try {
+          ttsLastMeta.textContent = 'Synthesizing ' + prof + '…';
+          await VN.speech.speak(customText || ((profileMap[prof] && profileMap[prof].sample_text) || 'Voice test active.'), {
+            endpoint: '/api/voice/test',
+            profile: prof,
+            ttsMode: vpMode.value,
+            voiceId: ttsVoice.value,
+            rate: Number(ttsRate.value),
+            audioProcessing: collectAudioProcessing(),
+          });
+          if (VN.speech.lastMeta) {
+            const m = VN.speech.lastMeta;
+            ttsLastMeta.textContent = 'Played ' + (m.profile || prof) + ' via ' + (m.provider || 'auto')
+              + (m.fallbackUsed ? ' (fallback)' : '');
+          }
+        } catch (err) {
+          ttsLastMeta.textContent = err.message;
+          VN.toast(err.message, { type: 'err' });
+        }
+      });
 
       function renderLog() {
         if (!logs.length) {
@@ -219,9 +469,6 @@
 
       micBtn.addEventListener('click', toggleRecording);
 
-      langSel.addEventListener('change', () => {
-        VN.api.patch('/api/settings', { stt_model: modelSel.value }).catch(() => {});
-      });
       modelSel.addEventListener('change', () => {
         VN.api.patch('/api/settings', { stt_model: modelSel.value }).catch(() => {});
       });
@@ -243,7 +490,13 @@
       speakBtn.addEventListener('click', async () => {
         if (!lastText) return;
         try {
-          await VN.speech.speak(lastText, { voiceId: ttsVoice.value, rate: Number(ttsRate.value) });
+          await VN.speech.speak(lastText, {
+            voiceId: ttsVoice.value,
+            rate: Number(ttsRate.value),
+            profile: vpProfile.value,
+            ttsMode: vpMode.value,
+            audioProcessing: collectAudioProcessing(),
+          });
         } catch (err) {
           VN.toast(err.message, { type: 'err' });
         }
@@ -258,8 +511,21 @@
         const text = ttsText.value.trim();
         if (!text) { VN.toast('Type something to speak first.', { type: 'err' }); return; }
         try {
-          await VN.speech.speak(text, { voiceId: ttsVoice.value, rate: Number(ttsRate.value) });
+          ttsLastMeta.textContent = 'Synthesizing…';
+          await VN.speech.speak(text, {
+            voiceId: ttsVoice.value,
+            rate: Number(ttsRate.value),
+            profile: vpProfile.value,
+            ttsMode: vpMode.value,
+            audioProcessing: collectAudioProcessing(),
+          });
+          if (VN.speech.lastMeta) {
+            const m = VN.speech.lastMeta;
+            ttsLastMeta.textContent = 'Played ' + (m.profile || vpProfile.value) + ' via ' + (m.provider || 'auto')
+              + (m.fallbackUsed ? ' (fallback)' : '');
+          }
         } catch (err) {
+          ttsLastMeta.textContent = err.message;
           VN.toast(err.message, { type: 'err' });
         }
       });

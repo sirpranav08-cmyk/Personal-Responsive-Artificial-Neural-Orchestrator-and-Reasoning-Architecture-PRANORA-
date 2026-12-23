@@ -13,7 +13,7 @@ def main():
     ]
     tokenizer = ByteBPE.train(training_text, vocab_size=400, min_frequency=2)
 
-    sample = "Hello, PRANAV! வணக்கம் 🌍"
+    sample = "Hello, PRANAV! வணக்கம்"
     ids = tokenizer.encode(sample, add_bos=True, add_eos=True)
     decoded = tokenizer.decode(ids)
 

@@ -15,7 +15,6 @@ class PranavLLM(nn.Module):
         )
         self.final_norm = RMSNorm(config.d_model)
         self.lm_head = nn.Linear(config.d_model, config.vocab_size, bias=False)
-        # Weight tying reduces parameter count and is common in language models.
         self.lm_head.weight = self.token_embedding.weight
         self.apply(self._init_weights)
 
@@ -28,14 +27,21 @@ class PranavLLM(nn.Module):
         elif isinstance(module, nn.Embedding):
             nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
-    def forward(self, input_ids, targets=None):
+    def forward(self, input_ids, targets=None, past_key_values=None, use_cache: bool = False):
         if input_ids.ndim != 2:
             raise ValueError("input_ids must have shape [batch, sequence]")
-        if input_ids.size(1) > self.config.context_length:
+        past_len = past_key_values[0][0].size(-2) if past_key_values else 0
+        if past_len + input_ids.size(1) > self.config.context_length:
             raise ValueError("Input exceeds configured context_length")
         x = self.token_embedding(input_ids)
-        for block in self.blocks:
-            x = block(x)
+        present_kv = [] if use_cache else None
+        for idx, block in enumerate(self.blocks):
+            layer_past = past_key_values[idx] if past_key_values is not None else None
+            if use_cache:
+                x, layer_present = block(x, past_kv=layer_past, use_cache=True)
+                present_kv.append(layer_present)
+            else:
+                x = block(x)
         logits = self.lm_head(self.final_norm(x))
         loss = None
         if targets is not None:
@@ -44,7 +50,16 @@ class PranavLLM(nn.Module):
                 targets.reshape(-1),
                 ignore_index=-100,
             )
+        if use_cache:
+            return logits, loss, present_kv
         return logits, loss
+
+    @torch.no_grad()
+    def prefill_cache(self, input_ids):
+        """Pre-encode a CAG prefix sequence into reusable per-layer KV tensors."""
+        self.eval()
+        _, _, past_kv = self.forward(input_ids, use_cache=True)
+        return past_kv
 
     @torch.no_grad()
     def generate(self, input_ids, max_new_tokens=50, temperature=1.0, top_k=None):

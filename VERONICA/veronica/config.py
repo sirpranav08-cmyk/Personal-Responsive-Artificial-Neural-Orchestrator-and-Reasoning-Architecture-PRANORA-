@@ -15,8 +15,8 @@ LEGACY_UI_DIR = BASE_DIR / "ui" / "src"
 UI_DIR = BASE_DIR / "ui"
 
 
-def _apply_env_file(path: Path) -> None:
-    """Populate os.environ from a .env file without overwriting real env vars."""
+def _apply_env_file(path: Path, *, override: bool = False) -> None:
+    """Populate os.environ from a .env file."""
     if not path.is_file():
         return
     try:
@@ -26,15 +26,23 @@ def _apply_env_file(path: Path) -> None:
                 continue
             key, _, value = line.partition("=")
             key = key.strip()
-            if not key or key in os.environ:
+            cleaned = value.strip().strip('"').strip("'")
+            if not key or not cleaned:
                 continue
-            os.environ[key] = value.strip().strip('"').strip("'")
+            if not override and key in os.environ:
+                continue
+            os.environ[key] = cleaned
     except OSError:
         pass
 
 
-for _candidate in (BASE_DIR / ".env", PROJECT_DIR / ".env"):
-    _apply_env_file(_candidate)
+def reload_env() -> None:
+    """Load or refresh environment variables from .env files."""
+    for candidate in (PROJECT_DIR / ".env", BASE_DIR / ".env"):
+        _apply_env_file(candidate, override=(candidate == BASE_DIR / ".env"))
+
+
+reload_env()
 
 
 def _path_env(name: str, default: Path) -> Path:
@@ -64,11 +72,20 @@ OLLAMA_URL = (
 
 
 def _normalise_ollama_url(url: str) -> str:
-    if not url.startswith("http"):
-        url = "http://" + url
-    if url.endswith("/api"):
-        url = url[:-4]
-    return url.rstrip("/")
+    raw = (url or "").strip()
+    if not raw:
+        return "http://127.0.0.1:11434"
+    if not raw.startswith(("http://", "https://")):
+        raw = "http://" + raw
+    if raw.endswith("/api"):
+        raw = raw[:-4]
+    raw = raw.rstrip("/")
+    # 0.0.0.0 is a server bind address, not a valid Windows client target
+    raw = raw.replace("://0.0.0.0", "://127.0.0.1").replace("://[::]", "://127.0.0.1")
+    scheme, _, rest = raw.partition("://")
+    if "/" not in rest and ":" not in rest:
+        raw = f"{scheme}://{rest}:11434"
+    return raw
 
 
 OLLAMA_URL = _normalise_ollama_url(OLLAMA_URL)

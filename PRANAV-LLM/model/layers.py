@@ -10,7 +10,6 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(dim))
 
     def forward(self, x):
-        # Compute variance in float32 for numerical stability.
         x32 = x.float()
         x_norm = x32 * torch.rsqrt(x32.pow(2).mean(dim=-1, keepdim=True) + self.eps)
         return (x_norm.to(dtype=x.dtype) * self.weight)
@@ -31,19 +30,11 @@ class RotaryEmbedding(nn.Module):
         return torch.cat((-x2, x1), dim=-1)
 
     def forward(self, q, k, offset: int = 0):
-        # q,k: [batch, heads, sequence, head_dim]
         seq_len = q.size(-2)
         cos = self.cos[offset:offset + seq_len]
         sin = self.sin[offset:offset + seq_len]
-        # Expand each frequency for its paired dimensions.
-        cos = torch.repeat_interleave(cos, 2, dim=-1)[None, None, :, :]
-        sin = torch.repeat_interleave(sin, 2, dim=-1)[None, None, :, :]
-        # The paired-half rotation convention needs frequencies laid out
-        # by half-dimension, so reorder the duplicated values accordingly.
-        cos = torch.cat((self.cos[offset:offset + seq_len],
-                         self.cos[offset:offset + seq_len]), dim=-1)[None, None, :, :]
-        sin = torch.cat((self.sin[offset:offset + seq_len],
-                         self.sin[offset:offset + seq_len]), dim=-1)[None, None, :, :]
+        cos = torch.cat((cos, cos), dim=-1)[None, None, :, :]
+        sin = torch.cat((sin, sin), dim=-1)[None, None, :, :]
         return (q * cos + self._rotate_half(q) * sin,
                 k * cos + self._rotate_half(k) * sin)
 
@@ -61,24 +52,47 @@ class CausalSelfAttention(nn.Module):
         self.resid_dropout = nn.Dropout(dropout)
         self.rope = RotaryEmbedding(self.head_dim, context_length, rope_base)
 
-    def forward(self, x):
+    def forward(self, x, past_kv=None, use_cache: bool = False):
         batch, seq_len, d_model = x.shape
         qkv = self.qkv(x).view(batch, seq_len, 3, self.n_heads, self.head_dim)
         q, k, v = qkv.unbind(dim=2)
         q = q.transpose(1, 2)
         k = k.transpose(1, 2)
         v = v.transpose(1, 2)
-        q, k = self.rope(q, k)
-
-        # PyTorch SDPA applies a causal mask without materializing a full mask.
-        y = F.scaled_dot_product_attention(
-            q, k, v,
-            attn_mask=None,
-            dropout_p=self.attn_dropout if self.training else 0.0,
-            is_causal=True,
-        )
+        past_len = past_kv[0].size(-2) if past_kv is not None else 0
+        q, k = self.rope(q, k, offset=past_len)
+        if past_kv is not None:
+            k = torch.cat((past_kv[0], k), dim=-2)
+            v = torch.cat((past_kv[1], v), dim=-2)
+            if seq_len == 1:
+                y = F.scaled_dot_product_attention(
+                    q, k, v,
+                    attn_mask=None,
+                    dropout_p=self.attn_dropout if self.training else 0.0,
+                    is_causal=False,
+                )
+            else:
+                past_mask = torch.ones((seq_len, past_len), dtype=torch.bool, device=q.device)
+                suffix_mask = torch.tril(torch.ones((seq_len, seq_len), dtype=torch.bool, device=q.device))
+                attn_mask = torch.cat((past_mask, suffix_mask), dim=-1)
+                y = F.scaled_dot_product_attention(
+                    q, k, v,
+                    attn_mask=attn_mask,
+                    dropout_p=self.attn_dropout if self.training else 0.0,
+                    is_causal=False,
+                )
+        else:
+            y = F.scaled_dot_product_attention(
+                q, k, v,
+                attn_mask=None,
+                dropout_p=self.attn_dropout if self.training else 0.0,
+                is_causal=True,
+            )
         y = y.transpose(1, 2).contiguous().view(batch, seq_len, d_model)
-        return self.resid_dropout(self.out(y))
+        out = self.resid_dropout(self.out(y))
+        if use_cache:
+            return out, (k, v)
+        return out
 
 
 class SwiGLU(nn.Module):
@@ -105,7 +119,12 @@ class TransformerBlock(nn.Module):
         self.norm2 = RMSNorm(config.d_model)
         self.mlp = SwiGLU(config.d_model, config.dropout, config.bias)
 
-    def forward(self, x):
+    def forward(self, x, past_kv=None, use_cache: bool = False):
+        if use_cache:
+            attn_out, present_kv = self.attn(self.norm1(x), past_kv=past_kv, use_cache=True)
+            x = x + attn_out
+            x = x + self.mlp(self.norm2(x))
+            return x, present_kv
         x = x + self.attn(self.norm1(x))
         x = x + self.mlp(self.norm2(x))
         return x

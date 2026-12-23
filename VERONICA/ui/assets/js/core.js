@@ -182,6 +182,7 @@
   const ICONS = {
     dashboard: 'M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm9 0h7v-9h-7v9Zm0-16v5h7V4h-7Z',
     chat: 'M21 12a8 8 0 0 1-8 8H8l-4 3v-4.2A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z',
+    meetings: 'M15 10l4.5-2.5A1 1 0 0 1 21 8.4v7.2a1 1 0 0 1-1.5.9L15 14M4 7h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z',
     mic: 'M12 15a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v5.5A3.5 3.5 0 0 0 12 15Zm7-3.5a7 7 0 0 1-14 0M12 18.5V22m-3 0h6',
     neural: 'M9 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM6 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM9 8v7m6-7v7M8 17h8M6 15l3-5m9 5-3-5',
     models: 'M4 8h16v11H4V8Zm2-4h12v4H6V4Zm2 13h2m2 0h2m2 0h2',
@@ -300,7 +301,13 @@
       actions.forEach((action) => {
         const btn = el('<button class="btn ' + (action.variant || '') + '" type="button">'
           + escapeHtml(action.label) + '</button>');
-        btn.addEventListener('click', () => close(action.value === undefined ? action.label : action.value));
+        btn.addEventListener('click', () => {
+          if (action.onClick) {
+            action.onClick({ close, btn, body });
+            if (action.keepOpen) return;
+          }
+          close(action.value === undefined ? action.label : action.value);
+        });
         foot.appendChild(btn);
       });
 
@@ -765,18 +772,54 @@
       if (!recorder.supported) {
         throw new Error('This browser does not expose microphone recording (getUserMedia unavailable).');
       }
+
+      // Pause background wake listener while the browser captures the microphone
+      let wakeWasRunning = false;
+      try {
+        const wst = await api.get('/api/wake/status');
+        if (wst && wst.running) {
+          wakeWasRunning = true;
+          await api.post('/api/wake/toggle', { enabled: false, persist: false });
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      } catch { /* non-fatal */ }
+
+      const restoreWake = () => {
+        if (wakeWasRunning) {
+          wakeWasRunning = false;
+          api.post('/api/wake/toggle', { enabled: true, persist: false }).catch(() => {});
+        }
+      };
+
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
-        });
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+          });
+        } catch (firstErr) {
+          const fname = firstErr && firstErr.name ? firstErr.name : '';
+          if (fname === 'OverconstrainedError' || fname === 'NotReadableError' || fname === 'AbortError') {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          } else {
+            throw firstErr;
+          }
+        }
       } catch (err) {
+        restoreWake();
         const name = err && err.name ? err.name : 'Error';
-        throw new Error(name === 'NotAllowedError'
-          ? 'Microphone permission was denied. Allow microphone access in the browser or system settings.'
-          : name === 'NotFoundError'
-            ? 'No microphone was found on this device.'
-            : 'Microphone could not be opened: ' + (err.message || name));
+        if (name === 'NotAllowedError') {
+          throw new Error('Microphone permission was denied. Allow microphone access in the browser or Windows Privacy settings.');
+        }
+        if (name === 'NotFoundError') {
+          throw new Error('No microphone was found on this device.');
+        }
+        if (name === 'NotReadableError') {
+          throw new Error(
+            'Microphone could not be opened (busy or blocked by Windows). Check Windows Settings → Privacy → Microphone, disable "Exclusive Mode" in Sound Recording properties, or close apps using the mic.'
+          );
+        }
+        throw new Error('Microphone could not be opened: ' + (err.message || name));
       }
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -813,6 +856,7 @@
         if (raf) cancelAnimationFrame(raf);
         stream.getTracks().forEach((t) => t.stop());
         try { ctx.close(); } catch { /* noop */ }
+        restoreWake();
       };
 
       return {
@@ -840,14 +884,36 @@
   let audioUrl = null;
   const speech = {
     playing: false,
+    lastMeta: null,
     async speak(text, options) {
       const opts = options || {};
       speech.stop();
-      const blob = await api.blob('/api/voice/speak', {
+      const endpoint = opts.endpoint || '/api/voice/speak';
+      const payload = {
         text: text,
         voice_id: opts.voiceId || undefined,
         rate: opts.rate || undefined,
+        profile: opts.profile || undefined,
+        provider: opts.provider || undefined,
+        tts_mode: opts.ttsMode || undefined,
+        audio_processing: opts.audioProcessing || undefined,
+      };
+      const res = await fetch(API_BASE + endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
+      if (!res.ok) {
+        let message = 'Request failed (' + res.status + ')';
+        try { const d = await res.json(); message = d.detail || message; } catch { /* noop */ }
+        throw new Error(message);
+      }
+      speech.lastMeta = {
+        profile: res.headers.get('X-Voice-Profile') || opts.profile || null,
+        provider: res.headers.get('X-TTS-Provider') || null,
+        fallbackUsed: res.headers.get('X-TTS-Fallback-Used') === 'true',
+      };
+      const blob = await res.blob();
       audioUrl = URL.createObjectURL(blob);
       audioEl = new Audio(audioUrl);
       speech.playing = true;

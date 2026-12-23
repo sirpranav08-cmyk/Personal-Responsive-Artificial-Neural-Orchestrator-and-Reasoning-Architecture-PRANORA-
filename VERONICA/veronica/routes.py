@@ -15,7 +15,7 @@ from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import __version__, automation, config, db, documents, metrics, providers, voice
+from . import __version__, automation, config, db, documents, meeting, metrics, pc_control, persona, providers, voice, wake_service
 
 router = APIRouter(prefix="/api")
 BOOT_TIME = time.time()
@@ -48,9 +48,11 @@ def _active() -> tuple[str, str]:
 @router.get("/health")
 async def health():
     provider, model = _active()
+    active_p = persona.active_persona()
     return {
         "status": "online",
-        "app": config.APP_NAME,
+        "app": active_p,
+        "persona": active_p,
         "ecosystem": config.APP_ECOSYSTEM,
         "version": __version__,
         "uptime_seconds": metrics.uptime_seconds(),
@@ -138,6 +140,18 @@ async def system_status():
         "group": "voice",
     })
 
+    wake = wake_service.get_wake_service().status()
+    components.append({
+        "name": "Wake-word listener",
+        "status": "ok" if wake["running"] else ("warn" if wake["enabled"] else "offline"),
+        "detail": (
+            f"listening for {', '.join(wake.get('wake_words', [])[:3])}"
+            if wake["running"]
+            else (wake.get("error") or "disabled")
+        ),
+        "group": "voice",
+    })
+
     provider, model = _active()
     components.append({
         "name": "Active model", "status": "ok" if model else "warn",
@@ -197,6 +211,9 @@ async def _provider_status_cached(provider: str, force: bool = False) -> dict:
 async def get_models(full: bool = Query(False)):
     active_provider, active_model = _active()
     if full:
+        config.reload_env()
+        _status_cache.clear()
+        providers._list_cache.clear()
         statuses = await asyncio.gather(
             *(_provider_status_cached(p, force=True) for p in providers.ALL_PROVIDERS)
         )
@@ -230,19 +247,21 @@ async def set_active_model(payload: dict = Body(...)):
 
 @router.post("/models/test")
 async def test_model(payload: dict = Body(default={})):
+    config.reload_env()
     provider = str(payload.get("provider") or _active()[0])
+    providers._list_cache.pop(provider, None)
     status = await _provider_status_cached(provider, force=True)
     return status
 
 
 @router.get("/models/pranav")
 async def pranav_model_info():
-    return providers.pranav_status()
+    return providers.pranav_status(force=True)
 
 
 @router.post("/models/pranav/load")
 async def pranav_load():
-    status = await providers.load_pranav()
+    status = await providers.load_pranav(force=True)
     return status
 
 
@@ -298,7 +317,7 @@ class ChatRequest(BaseModel):
 
 def _chat_messages(cid: str, user_text: str, language: str, settings: dict,
                    regenerate: bool) -> list[dict]:
-    system = config.SYSTEM_PROMPT
+    system = persona.system_prompt()
     memory = db.memory_context()
     if memory:
         system += "\n\nThings you remember about the user:\n" + memory
@@ -311,10 +330,10 @@ def _chat_messages(cid: str, user_text: str, language: str, settings: dict,
     if regenerate:
         while history and history[-1]["role"] == "assistant":
             history.pop()
-        if not user_text and history:
-            user_text = next(
-                (m["content"] for m in reversed(history) if m["role"] == "user"), ""
-            )
+        if history and history[-1]["role"] == "user":
+            last_user = history.pop()
+            if not user_text:
+                user_text = last_user["content"]
     limit = int(settings.get("context_messages") or config.CONTEXT_MESSAGES)
     recent = history[-limit:] if limit > 0 else history
     messages = [{"role": "system", "content": system}]
@@ -345,7 +364,9 @@ async def chat_stream(request: ChatRequest):
     cid = conversation["id"]
 
     messages = _chat_messages(cid, text, language, settings, request.regenerate)
-    if text and not request.regenerate:
+    if request.regenerate:
+        db.delete_trailing_assistant_messages(cid)
+    elif text:
         db.add_message(cid, "user", text)
 
     temperature = float(settings.get("temperature") or 0.7)
@@ -361,6 +382,55 @@ async def chat_stream(request: ChatRequest):
         started = time.perf_counter()
         collected: list[str] = []
         stats: dict = {}
+
+        # Check PC control commands first when pc_control_enabled is true and not regenerating
+        if text and settings.get("pc_control_enabled", True):
+            pc_action, pc_args = pc_control.detect_pc_command(text)
+            if pc_action:
+                if pc_action == "attend_meeting":
+                    st = await meeting.get_manager().start_meeting(
+                        str(pc_args.get("url") or text),
+                        title=pc_args.get("title"),
+                    )
+                    m = st.get("meeting") or {}
+                    answer = (
+                        f"Attending **{m.get('title') or pc_args.get('url')}** (`{m.get('platform')}`). "
+                        f"Audio listener: `{st.get('audio_source')}`. Auto-mute enabled. "
+                        "Use **Meetings** or say **summarize the meeting** when ready."
+                    )
+                elif pc_action == "leave_meeting":
+                    ended = await meeting.get_manager().stop_active_meeting(mark_completed=True)
+                    answer = (
+                        f"Left **{ended['title']}**. Transcript saved ({len((ended.get('transcript') or '').splitlines())} lines)."
+                        if ended else "No active meeting session is running."
+                    )
+                elif pc_action == "summarize_meeting":
+                    try:
+                        summary_row = await meeting.get_manager().summarize_meeting(save_to_memory=True)
+                        answer = str(summary_row.get("summary") or "Summary completed.")
+                    except Exception as exc:
+                        answer = f"Cannot summarize meeting yet: {exc}"
+                else:
+                    pc_res = await asyncio.to_thread(pc_control.execute_pc_command, pc_action, pc_args)
+                    answer = str(pc_res.get("result") or "Done.")
+                yield _sse({"type": "token", "content": answer})
+                latency_ms = int((time.perf_counter() - started) * 1000)
+                record = db.add_message(
+                    cid, "assistant", answer, model=f"pc:{pc_action}", provider="pc_control",
+                    latency_ms=latency_ms, tokens=None,
+                )
+                yield _sse({
+                    "type": "done",
+                    "message": record,
+                    "latency_ms": latency_ms,
+                    "tokens": None,
+                    "tokens_per_second": None,
+                    "streaming": False,
+                    "pc_action": pc_action,
+                    "conversation": db.get_conversation(cid),
+                })
+                return
+
         try:
             async for chunk in providers.stream_chat(
                 provider, model, messages, temperature, stats
@@ -420,10 +490,17 @@ def _autosave_memory(user_text: str, answer: str) -> None:
     for pattern, key in patterns:
         match = re.search(pattern, user_text)
         if match:
-            existing = db.query_one("SELECT id FROM memories WHERE key = ?", (f"user_{key}",))
+            val = match.group(1).strip()
+            existing = db.query_one("SELECT id, value FROM memories WHERE key = ?", (f"user_{key}",))
             if not existing:
-                db.add_memory(match.group(1).strip(), kind="fact", key=f"user_{key}",
-                              source="chat")
+                db.add_memory(val, kind="fact", key=f"user_{key}", source="chat")
+            elif existing.get("value") != val:
+                db.update_memory(existing["id"], value=val)
+    remember_match = re.match(r"^\s*remember\s+(?:that\s+)?(.+)$", user_text.strip(), re.IGNORECASE)
+    if remember_match:
+        fact = remember_match.group(1).strip().rstrip(".")
+        if len(fact) >= 3:
+            db.add_memory(fact, kind="fact", source="chat")
 
 
 @router.post("/chat/complete")
@@ -436,7 +513,7 @@ async def chat_complete(payload: dict = Body(...)):
     settings = db.get_settings()
     result = await providers.complete(
         provider, model,
-        [{"role": "system", "content": config.SYSTEM_PROMPT},
+        [{"role": "system", "content": persona.system_prompt()},
          {"role": "user", "content": prompt}],
         float(settings.get("temperature") or 0.7),
     )
@@ -642,7 +719,7 @@ async def summarize_document(doc_id: str, payload: dict = Body(default={})):
     result = await providers.complete(
         provider, model,
         [
-            {"role": "system", "content": config.SYSTEM_PROMPT},
+            {"role": "system", "content": persona.system_prompt()},
             {"role": "user", "content": (
                 f"Summarise the following document ({record['name']}) as {style}. "
                 "Use only information present in the document.\n\n" + content
@@ -669,7 +746,7 @@ async def ask_document(doc_id: str, payload: dict = Body(...)):
     result = await providers.complete(
         provider, model,
         [
-            {"role": "system", "content": config.SYSTEM_PROMPT},
+            {"role": "system", "content": persona.system_prompt()},
             {"role": "user", "content": (
                 f"Document: {record['name']}\n\n{content}\n\n"
                 f"Question: {question}\n\nAnswer using only the document above. "
@@ -726,7 +803,15 @@ async def speak(payload: dict = Body(...)):
         raise HTTPException(400, "Nothing to speak.")
     try:
         data, meta = await voice.synthesize(
-            text, payload.get("voice_id") or None, payload.get("rate") or None
+            text,
+            payload.get("voice_id") or None,
+            payload.get("rate") or None,
+            profile=payload.get("profile") or None,
+            provider=payload.get("provider") or None,
+            tts_mode=payload.get("tts_mode") or None,
+            audio_processing=payload.get("audio_processing")
+            if isinstance(payload.get("audio_processing"), dict)
+            else None,
         )
     except voice.SpeechError as exc:
         raise HTTPException(503, str(exc)) from exc
@@ -734,15 +819,210 @@ async def speak(payload: dict = Body(...)):
         raise HTTPException(500, f"Speech synthesis failed: {exc}") from exc
     headers = {
         "X-Speech-Chars": str(meta["chars"]),
+        "X-Voice-Profile": str(meta.get("profile") or "VERONICA"),
+        "X-TTS-Provider": str(meta.get("provider") or "veronica"),
+        "X-TTS-Fallback-Used": "true" if meta.get("fallback_used") else "false",
         "Content-Disposition": 'inline; filename="veronica.wav"',
     }
     return Response(content=data, media_type="audio/wav", headers=headers)
+
+
+# ── pc control & wake word ─────────────────────────────────────────────────
+
+@router.get("/pc/tools")
+async def list_pc_tools():
+    return {
+        "enabled": bool(db.get_setting("pc_control_enabled", True)),
+        "capabilities": pc_control.list_pc_capabilities(),
+    }
+
+
+@router.post("/pc/execute")
+async def execute_pc(payload: dict = Body(...)):
+    if not db.get_setting("pc_control_enabled", True):
+        raise HTTPException(403, "PC control is disabled in Settings.")
+    action = str(payload.get("action") or "").strip()
+    text = str(payload.get("text") or "").strip()
+    args = payload.get("args") if isinstance(payload.get("args"), dict) else {}
+    if not action and text:
+        detected_action, detected_args = pc_control.detect_pc_command(text)
+        if not detected_action:
+            raise HTTPException(400, "No PC control command recognized in text.")
+        action, args = detected_action, detected_args
+    if not action:
+        raise HTTPException(400, "Provide 'action' or 'text'.")
+    res = await asyncio.to_thread(pc_control.execute_pc_command, action, args)
+    return res
+
+
+@router.get("/wake/status")
+async def wake_status():
+    return wake_service.get_wake_service().status()
+
+
+@router.post("/wake/toggle")
+async def wake_toggle(payload: dict = Body(...)):
+    enabled = bool(payload.get("enabled"))
+    if payload.get("persist", True):
+        db.set_setting("wake_word_enabled", enabled)
+    svc = wake_service.get_wake_service()
+    if enabled:
+        return svc.start(asyncio.get_running_loop())
+    return svc.stop()
+
+
+@router.post("/wake/trigger")
+async def wake_trigger(payload: dict = Body(default={})):
+    command = payload.get("command")
+    speak_reply = bool(payload.get("speak_reply", True))
+    svc = wake_service.get_wake_service()
+    return await asyncio.to_thread(svc.trigger_wake, command, speak_reply=speak_reply)
+
+
+@router.get("/voice/config")
+async def get_voice_config():
+    mgr = voice.get_voice_manager()
+    return {
+        "config": mgr.get_config(),
+        "profiles": mgr.list_profiles(),
+        "providers": mgr.provider_statuses(),
+    }
+
+
+@router.patch("/voice/config")
+async def patch_voice_config(payload: dict = Body(...)):
+    mgr = voice.get_voice_manager()
+    try:
+        updated = mgr.update_config(payload or {})
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"ok": True, "config": updated, "status": mgr.tts_status()}
+
+
+@router.post("/voice/profile")
+async def set_voice_profile(payload: dict = Body(...)):
+    profile = str(payload.get("profile") or "").strip().upper()
+    if profile not in voice.PROFILE_NAMES:
+        raise HTTPException(
+            400,
+            f"Unknown voice profile '{profile}'. Expected one of {', '.join(voice.PROFILE_NAMES)}.",
+        )
+    mgr = voice.get_voice_manager()
+    updated = mgr.set_profile(profile)
+    if profile in persona.VALID_PERSONAS:
+        db.set_setting("assistant_persona", profile)
+    return {
+        "ok": True,
+        "profile": updated["active_profile"],
+        "persona": persona.active_persona(),
+        "config": updated,
+        "status": mgr.tts_status(),
+    }
+
+
+@router.post("/persona")
+async def set_persona(payload: dict = Body(...)):
+    target = str(payload.get("persona") or "").strip().upper()
+    if target not in persona.VALID_PERSONAS:
+        raise HTTPException(400, f"Persona must be one of {', '.join(persona.VALID_PERSONAS)}.")
+    db.set_setting("assistant_persona", target)
+    mgr = voice.get_voice_manager()
+    updated = mgr.set_profile(target)
+    return {"ok": True, "persona": target, "profile": updated["active_profile"], "config": updated}
+
+
+@router.post("/voice/test")
+async def test_voice(payload: dict = Body(default={})):
+    mgr = voice.get_voice_manager()
+    cfg = mgr.get_config()
+    target_profile = str(payload.get("profile") or cfg["active_profile"]).strip().upper()
+    if target_profile not in voice.PROFILE_NAMES:
+        raise HTTPException(400, f"Unknown voice profile '{target_profile}'.")
+    prof_obj = voice.get_profile(target_profile)
+    text = str(payload.get("text") or "").strip() or prof_obj.sample_text
+    try:
+        data, meta = await voice.synthesize(
+            text,
+            payload.get("voice_id") or None,
+            payload.get("rate") or None,
+            profile=target_profile,
+            provider=payload.get("provider") or None,
+            tts_mode=payload.get("tts_mode") or None,
+            audio_processing=payload.get("audio_processing")
+            if isinstance(payload.get("audio_processing"), dict)
+            else None,
+        )
+    except voice.SpeechError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(500, f"Voice test failed: {exc}") from exc
+    headers = {
+        "X-Speech-Chars": str(meta["chars"]),
+        "X-Voice-Profile": str(meta.get("profile") or target_profile),
+        "X-TTS-Provider": str(meta.get("provider") or "veronica"),
+        "X-TTS-Fallback-Used": "true" if meta.get("fallback_used") else "false",
+        "Content-Disposition": 'inline; filename="voice-test.wav"',
+    }
+    return Response(content=data, media_type="audio/wav", headers=headers)
+
+
+# ── pc control & wake word ─────────────────────────────────────────────────
+
+@router.get("/pc/tools")
+async def list_pc_tools():
+    return {
+        "enabled": bool(db.get_setting("pc_control_enabled", True)),
+        "capabilities": pc_control.list_pc_capabilities(),
+    }
+
+
+@router.post("/pc/execute")
+async def execute_pc(payload: dict = Body(...)):
+    if not db.get_setting("pc_control_enabled", True):
+        raise HTTPException(403, "PC control is disabled in Settings.")
+    action = str(payload.get("action") or "").strip()
+    text = str(payload.get("text") or "").strip()
+    args = payload.get("args") if isinstance(payload.get("args"), dict) else {}
+    if not action and text:
+        detected_action, detected_args = pc_control.detect_pc_command(text)
+        if not detected_action:
+            raise HTTPException(400, "No PC control command recognized in text.")
+        action, args = detected_action, detected_args
+    if not action:
+        raise HTTPException(400, "Provide 'action' or 'text'.")
+    res = await asyncio.to_thread(pc_control.execute_pc_command, action, args)
+    return res
+
+
+@router.get("/wake/status")
+async def wake_status():
+    return wake_service.get_wake_service().status()
+
+
+@router.post("/wake/toggle")
+async def wake_toggle(payload: dict = Body(...)):
+    enabled = bool(payload.get("enabled"))
+    if payload.get("persist", True):
+        db.set_setting("wake_word_enabled", enabled)
+    svc = wake_service.get_wake_service()
+    if enabled:
+        return svc.start(asyncio.get_running_loop())
+    return svc.stop()
+
+
+@router.post("/wake/trigger")
+async def wake_trigger(payload: dict = Body(default={})):
+    command = payload.get("command")
+    speak_reply = bool(payload.get("speak_reply", True))
+    svc = wake_service.get_wake_service()
+    return await asyncio.to_thread(svc.trigger_wake, command, speak_reply=speak_reply)
 
 
 # ── settings ────────────────────────────────────────────────────────────────
 
 @router.get("/settings")
 async def get_settings():
+    config.reload_env()
     settings = db.get_settings()
     key_status = []
     for provider in providers.ALL_PROVIDERS:
@@ -763,9 +1043,28 @@ async def get_settings():
             "docs": docs,
             "requires_key": env_name is not None,
         })
+    voice_provider_keys = [
+        {
+            "provider": "elevenlabs",
+            "label": "ElevenLabs (Cloud TTS)",
+            "env_var": "ELEVENLABS_API_KEY",
+            "configured": bool(os.getenv("ELEVENLABS_API_KEY", "").strip()),
+            "docs": "https://elevenlabs.io/app/settings/api-keys",
+            "requires_key": True,
+        },
+        {
+            "provider": "openai_tts",
+            "label": "OpenAI TTS (Cloud TTS)",
+            "env_var": "OPENAI_API_KEY",
+            "configured": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+            "docs": "https://platform.openai.com/api-keys",
+            "requires_key": True,
+        },
+    ]
     return {
         "settings": settings,
         "provider_keys": key_status,
+        "voice_provider_keys": voice_provider_keys,
         "env_file": str(config.BASE_DIR / ".env"),
         "data_dir": str(config.DATA_DIR),
     }
@@ -778,6 +1077,13 @@ ALLOWED_SETTINGS = {
     "tts_voice": (str, None, None),
     "tts_rate": (int, 80, 400),
     "tts_auto_speak": (bool, None, None),
+    "assistant_persona": (str, None, None),
+    "voice_profile": (str, None, None),
+    "tts_mode": (str, None, None),
+    "tts_preferred_provider": (str, None, None),
+    "wake_word_enabled": (bool, None, None),
+    "wake_open_ui": (bool, None, None),
+    "pc_control_enabled": (bool, None, None),
     "stt_model": (str, None, None),
     "memory_autosave": (bool, None, None),
     "show_illustrative_telemetry": (bool, None, None),
@@ -787,6 +1093,7 @@ ALLOWED_SETTINGS = {
 @router.patch("/settings")
 async def update_settings(payload: dict = Body(...)):
     updated = {}
+    voice_patch: dict[str, Any] = {}
     for key, value in (payload or {}).items():
         if key not in ALLOWED_SETTINGS:
             continue
@@ -801,9 +1108,107 @@ async def update_settings(payload: dict = Body(...)):
             raise HTTPException(400, "chat_language must be auto, en or ta.")
         if key == "stt_model" and value not in ("tiny", "base", "small", "medium"):
             raise HTTPException(400, "stt_model must be tiny, base, small or medium.")
+        if key == "assistant_persona":
+            value = value.strip().upper()
+            if value not in persona.VALID_PERSONAS:
+                raise HTTPException(400, f"assistant_persona must be one of {', '.join(persona.VALID_PERSONAS)}.")
+        if key == "voice_profile":
+            value = value.strip().upper()
+            if value not in voice.PROFILE_NAMES:
+                raise HTTPException(400, f"voice_profile must be one of {', '.join(voice.PROFILE_NAMES)}.")
+            voice_patch["active_profile"] = value
+            if value in persona.VALID_PERSONAS and "assistant_persona" not in (payload or {}):
+                db.set_setting("assistant_persona", value)
+                updated["assistant_persona"] = value
+        if key == "tts_mode":
+            value = value.strip().lower()
+            if value not in ("hybrid", "offline", "cloud", "veronica"):
+                raise HTTPException(400, "tts_mode must be hybrid, offline, cloud or veronica.")
+            voice_patch["tts_mode"] = value
+        if key == "tts_preferred_provider":
+            value = value.strip().lower()
+            if value not in ("offline", "cloud", "veronica"):
+                raise HTTPException(400, "tts_preferred_provider must be offline, cloud or veronica.")
+            voice_patch["preferred_provider"] = value
         db.set_setting(key, value)
         updated[key] = value
+    if "wake_words" in (payload or {}) and isinstance(payload["wake_words"], list):
+        cleaned = [str(w).strip().lower() for w in payload["wake_words"] if str(w).strip()]
+        if cleaned:
+            db.set_setting("wake_words", cleaned)
+            updated["wake_words"] = cleaned
+    if "wake_word_enabled" in updated or "wake_words" in updated:
+        svc = wake_service.get_wake_service()
+        if db.get_setting("wake_word_enabled", True):
+            svc.stop()
+            svc.start(asyncio.get_running_loop())
+        else:
+            svc.stop()
+    if voice_patch:
+        voice.get_voice_manager().update_config(voice_patch)
     return {"ok": True, "updated": updated, "settings": db.get_settings()}
+
+
+ALLOWED_KEY_ENV_VARS = {
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "ELEVENLABS_API_KEY",
+}
+
+
+def _upsert_env_var(env_path: Path, key: str, value: str) -> None:
+    lines: list[str] = []
+    if env_path.is_file():
+        lines = env_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    out: list[str] = []
+    replaced = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#") and "=" in stripped:
+            k, _, _ = stripped.partition("=")
+            if k.strip() == key:
+                if value:
+                    out.append(f"{key}={value}")
+                replaced = True
+                continue
+        out.append(line)
+    if not replaced and value:
+        out.append(f"{key}={value}")
+    env_path.parent.mkdir(parents=True, exist_ok=True)
+    env_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+@router.post("/settings/keys")
+async def save_provider_key(payload: dict = Body(...)):
+    env_var = str(payload.get("env_var") or "").strip().upper()
+    api_key = str(payload.get("api_key") or "").strip().strip('"').strip("'")
+    if api_key.lower().startswith("bearer "):
+        api_key = api_key[7:].strip()
+    if api_key.startswith(f"{env_var}="):
+        api_key = api_key[len(env_var) + 1 :].strip().strip('"').strip("'")
+    if env_var not in ALLOWED_KEY_ENV_VARS:
+        raise HTTPException(400, f"Unsupported environment variable '{env_var}'.")
+    if any(ch in api_key for ch in ("\r", "\n")):
+        raise HTTPException(400, "API key cannot contain newlines.")
+
+    env_path = config.BASE_DIR / ".env"
+    _upsert_env_var(env_path, env_var, api_key)
+    if api_key:
+        os.environ[env_var] = api_key
+    else:
+        os.environ.pop(env_var, None)
+
+    _status_cache.clear()
+    providers._list_cache.clear()
+    return {
+        "ok": True,
+        "env_var": env_var,
+        "configured": bool(api_key),
+    }
 
 
 @router.get("/settings/export")
@@ -953,11 +1358,13 @@ async def dashboard():
             else "No API key is set for this provider"
         )
 
+    active_p = persona.active_persona()
     return {
         "app": {
-            "name": config.APP_NAME,
+            "name": active_p,
+            "persona": active_p,
             "ecosystem": config.APP_ECOSYSTEM,
-            "tagline": config.APP_TAGLINE,
+            "tagline": "Autonomous Intelligence • Order • Precision" if active_p == "ULTRON" else config.APP_TAGLINE,
             "version": __version__,
         },
         "active": {"provider": provider, "model": model,
@@ -978,6 +1385,8 @@ async def dashboard():
             "tts_voices": len(tts.get("voices") or []),
             "tts_error": tts.get("error"),
             "tamil_voice": tts.get("tamil_voice_available"),
+            "voice_profile": tts.get("active_profile", "VERONICA"),
+            "tts_mode": tts.get("tts_mode", "hybrid"),
         },
         "memory": db.memory_stats(),
         "automation": automation.status(),
@@ -990,3 +1399,104 @@ async def dashboard():
                      "tts_auto_speak": settings.get("tts_auto_speak")},
         "recent_conversations": db.list_conversations(6),
     }
+
+
+# ── meetings (Google Meet & Zoom attendant + summary) ───────────────────────
+
+@router.get("/meetings")
+async def list_meetings_route():
+    return {
+        "meetings": db.list_meetings(),
+        "status": meeting.get_manager().status(),
+    }
+
+
+@router.get("/meetings/status")
+async def meeting_status_route():
+    return meeting.get_manager().status()
+
+
+@router.post("/meetings/join")
+async def join_meeting_route(payload: dict = Body(...)):
+    url = str(payload.get("url") or "").strip()
+    if not url:
+        raise HTTPException(400, "A Google Meet or Zoom URL/ID is required.")
+    title = str(payload.get("title") or "").strip() or None
+    capture_mode = str(payload.get("capture_mode") or "auto")
+    auto_mute = bool(payload.get("auto_mute", True))
+    try:
+        return await meeting.get_manager().start_meeting(
+            url, title=title, capture_mode=capture_mode, auto_mute=auto_mute
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/meetings/leave")
+async def leave_meeting_route(payload: dict = Body(default={})):
+    ended = await meeting.get_manager().stop_active_meeting(mark_completed=True)
+    if not ended:
+        return {"ok": True, "meeting": None, "note": "No active meeting."}
+    if payload.get("summarize") and (ended.get("transcript") or "").strip():
+        try:
+            ended = await meeting.get_manager().summarize_meeting(ended["id"], save_to_memory=bool(payload.get("save_to_memory")))
+        except Exception:
+            pass
+    return {"ok": True, "meeting": ended}
+
+
+@router.get("/meetings/{mid}")
+async def get_meeting_route(mid: str):
+    row = db.get_meeting(mid)
+    if not row:
+        raise HTTPException(404, "Meeting not found.")
+    return row
+
+
+@router.post("/meetings/{mid}/transcript")
+async def update_meeting_transcript_route(mid: str, payload: dict = Body(...)):
+    if not db.get_meeting(mid):
+        raise HTTPException(404, "Meeting not found.")
+    text = str(payload.get("text") or "").strip()
+    if not text:
+        raise HTTPException(400, "Transcript text cannot be empty.")
+    if payload.get("append", True):
+        updated = db.append_meeting_transcript(mid, text)
+    else:
+        updated = db.update_meeting(mid, transcript=text)
+    return updated
+
+
+@router.post("/meetings/{mid}/audio")
+async def upload_meeting_audio_route(mid: str, audio: UploadFile = File(...)):
+    if not db.get_meeting(mid):
+        raise HTTPException(404, "Meeting not found.")
+    data = await audio.read()
+    if not data:
+        raise HTTPException(400, "Audio file is empty.")
+    try:
+        res = await voice.transcribe(data, audio.filename or "meeting.wav")
+    except voice.SpeechError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    text = (res.get("text") or "").strip()
+    if text:
+        db.append_meeting_transcript(mid, text)
+    return {"meeting": db.get_meeting(mid), "transcription": res}
+
+
+@router.post("/meetings/{mid}/summarize")
+async def summarize_meeting_route(mid: str, payload: dict = Body(default={})):
+    try:
+        updated = await meeting.get_manager().summarize_meeting(
+            mid, save_to_memory=bool(payload.get("save_to_memory", False))
+        )
+        return {"ok": True, "meeting": updated}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.delete("/meetings/{mid}")
+async def delete_meeting_route(mid: str):
+    if not db.delete_meeting(mid):
+        raise HTTPException(404, "Meeting not found.")
+    return {"ok": True}

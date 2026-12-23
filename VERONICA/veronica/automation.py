@@ -6,7 +6,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta
 
-from . import db, config, providers
+from . import config, db, pc_control, persona, providers
 
 TICK_SECONDS = 10
 
@@ -121,16 +121,22 @@ async def execute_automation(automation: dict, trigger: str = "schedule") -> dic
             if not prompt:
                 raise ValueError("The prompt action has no prompt text.")
             settings = db.get_settings()
-            result = await providers.complete(
-                settings.get("active_provider", "ollama"),
-                settings.get("active_model", config.DEFAULT_MODEL),
-                [
-                    {"role": "system", "content": config.SYSTEM_PROMPT},
-                    {"role": "user", "content": prompt},
-                ],
-                float(settings.get("temperature", 0.7)),
-            )
-            output = result["text"]
+            if settings.get("pc_control_enabled", True):
+                pc_action, pc_args = pc_control.detect_pc_command(prompt)
+                if pc_action:
+                    pc_res = await asyncio.to_thread(pc_control.execute_pc_command, pc_action, pc_args)
+                    output = str(pc_res.get("result") or "Done.")
+            if not output:
+                result = await providers.complete(
+                    settings.get("active_provider", "ollama"),
+                    settings.get("active_model", config.DEFAULT_MODEL),
+                    [
+                        {"role": "system", "content": persona.system_prompt()},
+                        {"role": "user", "content": prompt},
+                    ],
+                    float(settings.get("temperature", 0.7)),
+                )
+                output = result["text"]
             if not output:
                 raise ValueError("The model returned an empty response.")
             if action.get("save_to_memory"):

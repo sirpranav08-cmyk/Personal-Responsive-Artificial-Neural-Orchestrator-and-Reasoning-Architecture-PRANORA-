@@ -33,7 +33,7 @@
         data = results[0];
         settings = results[1];
         pranav = results[2];
-        providerKeys = settings.provider_keys || [];
+        providerKeys = (settings.provider_keys || []).concat(settings.voice_provider_keys || []);
       } catch (err) {
         root.innerHTML = '<div class="panel"><div class="panel-body">Unable to read model status: '
           + esc(err.message) + '</div></div>';
@@ -119,13 +119,22 @@
                   <div class="tiny dim">How many recent messages are sent with each request.</div>
                 </div>
                 <div class="field">
-                  <label>Provider keys</label>
-                  <div class="tiny dim" style="display:grid;gap:5px">
+                  <label>Provider keys (LLM &amp; Cloud Voice)</label>
+                  <div class="tiny dim" style="display:grid;gap:6px">
                     ${providerKeys.filter((k) => k.requires_key).map((k) =>
-                      '<div class="row" style="justify-content:space-between"><span class="mono tiny">' + esc(k.env_var) + '</span>'
+                      '<div class="row" style="justify-content:space-between;gap:6px"><span class="mono tiny">' + esc(k.env_var) + '</span>'
                       + '<span class="pill ' + (k.configured ? 'ok' : 'warn') + '"><span class="dot"></span>' + (k.configured ? 'set' : 'not set') + '</span></div>'
                     ).join('')}
-                    <div class="tiny dim" style="margin-top:4px">Keys are read from the environment or ${esc(settings.env_file)} — never stored in the UI.</div>
+                    <div class="row" style="gap:6px;margin-top:4px">
+                      <select class="select" id="quick-key-var" style="width:auto;padding:4px 8px;font-size:11.5px">
+                        ${providerKeys.filter((k) => k.requires_key).map((k) =>
+                          '<option value="' + esc(k.env_var) + '">' + esc(k.env_var) + '</option>'
+                        ).join('')}
+                      </select>
+                      <input class="input" type="password" id="quick-key-val" placeholder="Paste API key…" style="flex:1;min-width:0;padding:4px 8px;font-size:11.5px" />
+                      <button class="btn small primary" type="button" id="quick-key-save">Save</button>
+                    </div>
+                    <div class="tiny dim">Keys are saved to ${esc(settings.env_file)} — never returned to the browser.</div>
                   </div>
                 </div>
               </div>
@@ -142,9 +151,13 @@
       async function activate(provider, model) {
         try {
           await VN.api.post('/api/models/active', { provider: provider, model: model });
+          data.active = { provider: provider, model: model };
           refreshActiveLabel(provider, model);
           VN.toast('Active model set to ' + provider + ' · ' + model, { type: 'ok' });
           VN.app.refreshStatus();
+          root.querySelectorAll('[data-card]').forEach((card) => {
+            card.classList.toggle('active', card.dataset.card === provider);
+          });
           root.querySelectorAll('.model-row').forEach((node) => {
             node.classList.toggle('sel', node.dataset.provider === provider && node.dataset.model === model);
           });
@@ -153,29 +166,84 @@
         }
       }
 
-      grid.addEventListener('click', async (ev) => {
-        const test = ev.target.closest('[data-test]');
+      async function probeProviderCard(card) {
+        const provider = card.dataset.card;
+        const test = card.querySelector('[data-test]');
         if (test) {
-          const card = test.closest('[data-card]');
           test.disabled = true;
           test.innerHTML = '<span class="spinner"></span> testing';
-          try {
-            const result = await VN.api.post('/api/models/test', { provider: card.dataset.card });
-            const pill = card.querySelector('[data-status-pill]');
-            const detail = card.querySelector('[data-detail]');
-            const list = card.querySelector('[data-model-list]');
-            pill.className = 'pill ' + statusKind(result.status);
-            pill.innerHTML = '<span class="dot"></span>' + esc(result.status);
-            detail.textContent = (result.detail || '') + (result.latency_ms ? ' · ' + f.ms(result.latency_ms) : '');
-            if (list && result.models && result.models.length) {
-              list.innerHTML = result.models.map((m) => modelRow(m, data.active)).join('');
+        }
+        try {
+          const result = await VN.api.post('/api/models/test', { provider: provider });
+          const pill = card.querySelector('[data-status-pill]');
+          const detail = card.querySelector('[data-detail]');
+          const list = card.querySelector('[data-model-list]');
+          pill.className = 'pill ' + statusKind(result.status);
+          pill.innerHTML = '<span class="dot"></span>' + esc(result.status);
+          detail.textContent = (result.detail || '') + (result.latency_ms ? ' · ' + f.ms(result.latency_ms) : '');
+          if (list && result.models && result.models.length) {
+            list.innerHTML = result.models.map((m) => modelRow(m, data.active)).join('');
+          }
+          VN.toast(result.label + ': ' + result.status, { type: result.status === 'available' ? 'ok' : 'err' });
+          return result;
+        } catch (err) {
+          VN.toast(err.message, { type: 'err' });
+          return null;
+        } finally {
+          if (test) {
+            test.disabled = false;
+            test.innerHTML = VN.icon('refresh') + ' Test';
+          }
+        }
+      }
+
+      grid.addEventListener('click', async (ev) => {
+        const toggleKey = ev.target.closest('[data-toggle-key]');
+        if (toggleKey) {
+          const card = toggleKey.closest('[data-card]');
+          const box = card.querySelector('[data-key-box]');
+          if (box) {
+            box.hidden = !box.hidden;
+            if (!box.hidden) {
+              const inp = box.querySelector('[data-key-input]');
+              if (inp) inp.focus();
             }
-            VN.toast(result.label + ': ' + result.status, { type: result.status === 'available' ? 'ok' : 'err' });
+          }
+          return;
+        }
+
+        const saveKeyBtn = ev.target.closest('[data-save-key]');
+        if (saveKeyBtn) {
+          const card = saveKeyBtn.closest('[data-card]');
+          const envVar = saveKeyBtn.dataset.saveKey;
+          const inp = card.querySelector('[data-key-input]');
+          const apiKey = (inp ? inp.value : '').trim();
+          if (!apiKey) {
+            VN.toast('Paste your ' + envVar + ' first.', { type: 'err' });
+            return;
+          }
+          saveKeyBtn.disabled = true;
+          try {
+            await VN.api.post('/api/settings/keys', { env_var: envVar, api_key: apiKey });
+            if (inp) inp.value = '';
+            const box = card.querySelector('[data-key-box]');
+            if (box) box.hidden = true;
+            VN.toast(envVar + ' saved to .env', { type: 'ok' });
+            const probe = await probeProviderCard(card);
+            if (probe && probe.status === 'available' && probe.models && probe.models.length) {
+              await activate(card.dataset.card, probe.models[0].id);
+            }
           } catch (err) {
             VN.toast(err.message, { type: 'err' });
+          } finally {
+            saveKeyBtn.disabled = false;
           }
-          test.disabled = false;
-          test.innerHTML = VN.icon('refresh') + ' Test';
+          return;
+        }
+
+        const test = ev.target.closest('[data-test]');
+        if (test) {
+          await probeProviderCard(test.closest('[data-card]'));
           return;
         }
 
@@ -231,6 +299,30 @@
           VN.toast(err.message, { type: 'err' });
         }
       });
+
+      const quickSave = root.querySelector('#quick-key-save');
+      if (quickSave) {
+        quickSave.addEventListener('click', async () => {
+          const envVar = root.querySelector('#quick-key-var').value;
+          const inp = root.querySelector('#quick-key-val');
+          const apiKey = (inp.value || '').trim();
+          if (!apiKey) {
+            VN.toast('Paste your ' + envVar + ' first.', { type: 'err' });
+            return;
+          }
+          quickSave.disabled = true;
+          try {
+            await VN.api.post('/api/settings/keys', { env_var: envVar, api_key: apiKey });
+            inp.value = '';
+            VN.toast(envVar + ' saved & activated!', { type: 'ok' });
+            VN.app.render('models');
+          } catch (err) {
+            VN.toast(err.message, { type: 'err' });
+          } finally {
+            quickSave.disabled = false;
+          }
+        });
+      }
     },
   };
 
@@ -275,11 +367,21 @@
       + '</div>'
       + '<div class="model-list" data-model-list>'
       + (models.length
-        ? models.map((m) => modelRow(m, active || { provider: '', model: '' })).join('')
-        : '<div class="tiny dim" style="padding:6px 2px">No models reported.</div>')
+        ? '<div class="tiny dim" style="margin-bottom:4px">Click a model to activate it:</div>'
+          + models.map((m) => modelRow(m, active || { provider: '', model: '' })).join('')
+        : '<div class="tiny dim" style="padding:6px 2px">No models reported yet — add key or click Test.</div>')
       + '</div>'
+      + (keyMeta.requires_key
+        ? '<div class="row" data-key-box hidden style="margin-top:8px;gap:6px">'
+          + '<input class="input" type="password" data-key-input placeholder="Paste ' + VN.escapeHtml(keyMeta.env_var) + '…" style="flex:1;min-width:0" />'
+          + '<button class="btn small primary" type="button" data-save-key="' + VN.escapeHtml(keyMeta.env_var) + '">Save &amp; Activate</button>'
+          + '</div>'
+        : '')
       + '<div class="model-actions">'
       + '<button class="btn small" type="button" data-test>' + VN.icon('refresh') + ' Test</button>'
+      + (keyMeta.requires_key
+        ? '<button class="btn small primary" type="button" data-toggle-key>' + (keyMeta.configured ? 'Update Key' : 'Add Key') + '</button>'
+        : '')
       + (keyMeta.docs
         ? '<a class="btn small ghost" href="' + VN.escapeHtml(keyMeta.docs) + '" target="_blank" rel="noopener noreferrer">'
           + VN.icon('external') + ' Get a key</a>'

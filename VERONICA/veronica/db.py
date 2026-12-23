@@ -87,6 +87,20 @@ CREATE TABLE IF NOT EXISTS documents (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS meetings (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'google_meet',
+    url TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    capture_mode TEXT NOT NULL DEFAULT 'auto',
+    transcript TEXT NOT NULL DEFAULT '',
+    summary TEXT,
+    error TEXT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -146,6 +160,14 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "tts_voice": "",
     "tts_rate": config.TTS_RATE,
     "tts_auto_speak": False,
+    "assistant_persona": "ULTRON",
+    "voice_profile": "ULTRON",
+    "tts_mode": "hybrid",
+    "tts_preferred_provider": "offline",
+    "wake_word_enabled": True,
+    "wake_words": ["veronica", "hey veronica", "ultron", "hey ultron", "pranora"],
+    "wake_open_ui": True,
+    "pc_control_enabled": True,
     "stt_model": config.WHISPER_MODEL,
     "memory_autosave": True,
     "show_illustrative_telemetry": True,
@@ -265,6 +287,30 @@ def list_messages(conversation_id: str) -> list[dict]:
 
 def delete_message(mid: int) -> None:
     execute("DELETE FROM messages WHERE id = ?", (mid,))
+
+
+def delete_trailing_assistant_messages(conversation_id: str) -> int:
+    removed = 0
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT id, role FROM messages WHERE conversation_id = ? ORDER BY id DESC",
+            (conversation_id,),
+        ).fetchall()
+        ids_to_delete = []
+        for row in rows:
+            if row["role"] == "assistant":
+                ids_to_delete.append(row["id"])
+            else:
+                break
+        if ids_to_delete:
+            placeholders = ",".join("?" for _ in ids_to_delete)
+            cur = conn.execute(
+                f"DELETE FROM messages WHERE id IN ({placeholders})",
+                tuple(ids_to_delete),
+            )
+            conn.commit()
+            removed = cur.rowcount
+    return removed
 
 
 def conversation_stats() -> dict:
@@ -541,6 +587,83 @@ def document_stats() -> dict:
         "SELECT COUNT(*) AS c, IFNULL(SUM(size_bytes),0) AS bytes FROM documents"
     ) or {}
     return {"count": row.get("c", 0), "bytes": row.get("bytes", 0)}
+
+
+# ── meetings ───────────────────────────────────────────────────────────────
+
+def create_meeting(
+    title: str,
+    platform: str,
+    url: str,
+    capture_mode: str = "auto",
+    status: str = "active",
+) -> dict:
+    mid = uuid.uuid4().hex[:12]
+    execute(
+        "INSERT INTO meetings(id, title, platform, url, status, capture_mode, transcript, started_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, '', ?)",
+        (mid, title, platform, url, status, capture_mode, _now()),
+    )
+    return get_meeting(mid) or {}
+
+
+def get_meeting(meeting_id: str) -> dict | None:
+    return query_one("SELECT * FROM meetings WHERE id = ?", (meeting_id,))
+
+
+def list_meetings(limit: int = 40) -> list[dict]:
+    return query(
+        "SELECT * FROM meetings ORDER BY started_at DESC LIMIT ?",
+        (limit,),
+    )
+
+
+def update_meeting(
+    meeting_id: str,
+    *,
+    title: str | None = None,
+    status: str | None = None,
+    capture_mode: str | None = None,
+    transcript: str | None = None,
+    summary: str | None = None,
+    error: str | None = None,
+    ended: bool = False,
+) -> dict | None:
+    row = get_meeting(meeting_id)
+    if not row:
+        return None
+    execute(
+        "UPDATE meetings SET title=?, status=?, capture_mode=?, transcript=?, summary=?, error=?, ended_at=? "
+        "WHERE id = ?",
+        (
+            row["title"] if title is None else title,
+            row["status"] if status is None else status,
+            row["capture_mode"] if capture_mode is None else capture_mode,
+            row["transcript"] if transcript is None else transcript,
+            row["summary"] if summary is None else summary,
+            row["error"] if error is None else error,
+            _now() if ended else row["ended_at"],
+            meeting_id,
+        ),
+    )
+    return get_meeting(meeting_id)
+
+
+def append_meeting_transcript(meeting_id: str, chunk: str) -> dict | None:
+    clean = (chunk or "").strip()
+    if not clean:
+        return get_meeting(meeting_id)
+    row = get_meeting(meeting_id)
+    if not row:
+        return None
+    existing = (row.get("transcript") or "").strip()
+    combined = f"{existing}\n{clean}".strip() if existing else clean
+    execute("UPDATE meetings SET transcript = ? WHERE id = ?", (combined, meeting_id))
+    return get_meeting(meeting_id)
+
+
+def delete_meeting(meeting_id: str) -> bool:
+    return execute("DELETE FROM meetings WHERE id = ?", (meeting_id,)) > 0
 
 
 # ── meta / migration ───────────────────────────────────────────────────────

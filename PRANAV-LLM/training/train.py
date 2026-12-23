@@ -68,8 +68,6 @@ def main():
     )
 
     print(f"Training device: {device}")
-
-    # Load tokenizer
     tokenizer_path = (
         PROJECT_ROOT / "tokenizer" / "pranav_tokenizer.json"
     )
@@ -78,14 +76,10 @@ def main():
 
     print("Tokenizer loaded")
     print("Vocabulary:", tokenizer.vocab_size)
-
-    # Load document-level training and validation sets
     train_documents, val_documents = load_dataset(
         PROJECT_ROOT / "data",
         tokenizer
     )
-
-    # Check that documents are long enough for batching
     train_eligible = [
         doc for doc in train_documents
         if len(doc) > args.sequence_length
@@ -110,8 +104,6 @@ def main():
 
     print("Eligible training documents:", len(train_eligible))
     print("Eligible validation documents:", len(val_eligible))
-
-    # Initialize model
     config = ModelConfig()
     model = build_model_for_tokenizer(config, tokenizer)
     model = model.to(device)

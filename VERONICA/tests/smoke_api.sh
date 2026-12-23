@@ -90,12 +90,18 @@ if [ "$REJ" = "400" ] || [ "$REJ" = "422" ]; then ok "unsupported extension reje
 echo
 echo "== voice"
 check "voice status" '"stt"' "$(curl -s "$B/api/voice/status")"
+check "voice config" '"active_profile"' "$(curl -s "$B/api/voice/config")"
 WAV="$TMP/veronica_smoke.wav"
 TTS_CODE=$(curl -s -o "$WAV" -w '%{http_code}' -X POST "$B/api/voice/speak" -H 'Content-Type: application/json' \
   -d '{"text":"Hello Sir. Veronica is online and ready."}')
 WAV_SIZE=$(wc -c < "$WAV" | tr -d ' ')
 if [ "$TTS_CODE" = "200" ] && [ "$WAV_SIZE" -gt 2000 ]; then ok "tts produced wav ($WAV_SIZE bytes)"; else no "tts produced wav" "code=$TTS_CODE size=$WAV_SIZE"; fi
 check "stt round-trip" '"text"' "$(curl -s -m 300 -X POST "$B/api/voice/transcribe?language=en" -F "audio=@$WAV")"
+ULTRON_WAV="$TMP/ultron_smoke.wav"
+ULTRON_CODE=$(curl -s -o "$ULTRON_WAV" -w '%{http_code}' -X POST "$B/api/voice/test" -H 'Content-Type: application/json' \
+  -d '{"profile":"ULTRON"}')
+ULTRON_SIZE=$(wc -c < "$ULTRON_WAV" | tr -d ' ')
+if [ "$ULTRON_CODE" = "200" ] && [ "$ULTRON_SIZE" -gt 2000 ]; then ok "ultron voice test produced wav ($ULTRON_SIZE bytes)"; else no "ultron voice test produced wav" "code=$ULTRON_CODE size=$ULTRON_SIZE"; fi
 
 echo
 echo "== metrics and telemetry"

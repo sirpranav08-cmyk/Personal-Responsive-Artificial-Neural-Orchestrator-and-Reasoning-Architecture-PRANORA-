@@ -179,7 +179,10 @@
           const answerEl = body.querySelector('#doc-answer');
           const submit = async () => {
             const question = body.querySelector('#doc-q').value.trim();
-            if (!question) return;
+            if (!question) {
+              answerEl.innerHTML = '<span class="rose">Please enter a question.</span>';
+              return;
+            }
             answerEl.innerHTML = '<span class="loading-inline"><span class="spinner"></span> Asking the model…</span>';
             try {
               const res = await VN.api.post('/api/documents/' + ask.dataset.ask + '/ask', { question: question });
@@ -193,10 +196,18 @@
             title: 'Ask this document',
             body: body,
             actions: [
-              { label: 'Ask', value: 'ask', variant: 'primary' },
+              {
+                label: 'Ask',
+                variant: 'primary',
+                keepOpen: true,
+                onClick: async ({ btn }) => {
+                  btn.disabled = true;
+                  try { await submit(); } finally { btn.disabled = false; }
+                },
+              },
               { label: 'Close', value: null, variant: 'ghost' },
             ],
-          }).then((result) => { if (result === 'ask') submit(); });
+          });
           return;
         }
 

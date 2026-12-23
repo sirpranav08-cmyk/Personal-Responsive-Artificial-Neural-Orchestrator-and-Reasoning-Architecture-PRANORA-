@@ -1,0 +1,28 @@
+{
+  "active_profile": "ULTRON",
+  "tts_mode": "cloud",
+  "preferred_provider": "cloud",
+  "cloud_provider": "elevenlabs",
+  "cloud_fallback_enabled": true,
+  "offline_fallback_enabled": true,
+  "cache_enabled": true,
+  "offline_models": {
+    "VERONICA": "en_US-amy-medium.onnx",
+    "ULTRON": "en_US-ryan-medium.onnx",
+    "NATURAL": "en_US-amy-medium.onnx",
+    "CUSTOM": "en_US-ryan-medium.onnx"
+  },
+  "audio_processing": {
+    "enabled": true,
+    "pitch": -5.0,
+    "speed": 0.83,
+    "bass": 1.55,
+    "metallic_resonance": 0.32,
+    "distortion": 0.03,
+    "compression": true,
+    "noise_reduction": true,
+    "normalize": true,
+    "sentence_pause_ms": 240,
+    "formant_shift": -0.08
+  }
+}

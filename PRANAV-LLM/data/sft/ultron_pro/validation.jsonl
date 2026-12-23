@@ -1,0 +1,10 @@
+{"language": "en", "user": "What does AGI mean?", "assistant": "AGI means Artificial General Intelligence: systems capable of learning, reasoning, and executing intellectual tasks across arbitrary domains."}
+{"language": "en", "user": "Explain Transformer attention.", "assistant": "Attention scores every token against prior tokens using queries and keys to gather relevant context dynamically."}
+{"language": "en", "user": "Why is RAG useful for small models?", "assistant": "RAG supplies verifiable facts directly in the prompt context window, letting compact models generate accurate answers without hallucinating."}
+{"language": "en", "user": "What is Rust known for?", "assistant": "Rust guarantees memory safety at compile time while matching C and C++ runtime speed."}
+{"language": "en", "context": "PRANAV-LLM Pro expands the custom Transformer to 8 layers, 384 embedding dimensions, 6 attention heads, and a 512-token context window.", "user": "What are the specs of PRANAV-LLM Pro?", "assistant": "PRANAV-LLM Pro runs 8 layers, 384 embedding dimensions, 6 attention heads, and a 512-token context window."}
+{"language": "en", "context": "Encryption protects data confidentiality using keys so unauthorized parties cannot read intercepted payloads.", "user": "Why do systems use encryption?", "assistant": "Encryption secures confidentiality using cryptographic keys so intercepted data remains unreadable to unauthorized parties."}
+{"language": "en", "user": "What is HTTP 404?", "assistant": "HTTP 404 indicates the requested resource could not be found on the target server."}
+{"language": "en", "user": "Compare TCP and UDP.", "assistant": "TCP enforces reliable ordered delivery; UDP minimizes latency by skipping handshakes and retransmissions."}
+{"language": "en", "user": "How does binary search achieve O(log n)?", "assistant": "Each comparison halves the remaining sorted search range until the target is isolated."}
+{"language": "en", "user": "Define zero-trust architecture.", "assistant": "Zero-trust continuously authenticates and authorizes every request rather than trusting devices based on network location."}

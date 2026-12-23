@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="description" content="VERONICA â€” personal AI assistant powered by PRANORA. Dream, Learn, Assist, Evolve." />
-<title>VERONICA â€” Powered by PRANORA</title>
-<link rel="stylesheet" href="assets/css/app.css?v=1.0.0" />
-<link rel="stylesheet" href="assets/css/redesign.css?v=1.0.0" />
+<meta name="description" content="VERONICA — personal AI assistant powered by PRANORA. Dream, Learn, Assist, Evolve." />
+<title>VERONICA — Powered by PRANORA</title>
+<link rel="stylesheet" href="assets/css/app.css?v=3.1.0" />
+<link rel="stylesheet" href="assets/css/redesign.css?v=3.1.0" />
 </head>
 <body>
 
@@ -15,7 +15,7 @@
   <div class="boot-ring"></div>
   <h1>VERONICA</h1>
   <div class="sub">Powered by PRANORA</div>
-  <div class="state" id="boot-state">Connecting to the local backendâ€¦</div>
+  <div class="state" id="boot-state">Connecting to the local backend…</div>
   <div class="hint" id="boot-hint" hidden></div>
 </div>
 
@@ -38,9 +38,9 @@
       </div>
       <div class="row">
         <span>Model</span>
-        <span class="pill mono" id="side-model"><span data-role="text">â€”</span></span>
+        <span class="pill mono" id="side-model"><span data-role="text">—</span></span>
       </div>
-      <div class="tagline">Dream â€¢ Learn â€¢ Assist â€¢ Evolve</div>
+      <div class="tagline">Dream • Learn • Assist • Evolve</div>
     </div>
   </aside>
 
@@ -55,7 +55,9 @@
       </div>
       <div class="topbar-spacer"></div>
       <div class="topbar-meta">
+        <button class="pill" type="button" id="top-persona" title="Click to switch between ULTRON and VERONICA" style="cursor:pointer"><span class="dot"></span><span data-role="text">ULTRON</span></button>
         <span class="pill mono model-pill" id="top-model"><span class="dot"></span><span data-role="text">model</span></span>
+        <span class="pill" id="top-wake" title="Always-on wake-word status"><span class="dot"></span><span data-role="text">wake</span></span>
         <span class="pill" id="top-status"><span class="dot"></span><span data-role="text">connecting</span></span>
         <span class="pill mono" id="top-clock">--:--:--</span>
       </div>
@@ -67,19 +69,20 @@
 <div id="toasts" aria-live="polite"></div>
 <div id="modal-root"></div>
 
-<script src="assets/js/core.js?v=1.0.0"></script>
-<script src="assets/js/pages/dashboard.js?v=1.0.0"></script>
-<script src="assets/js/pages/chat.js?v=1.0.0"></script>
-<script src="assets/js/pages/voice.js?v=1.0.0"></script>
-<script src="assets/js/pages/neural.js?v=1.0.0"></script>
-<script src="assets/js/pages/models.js?v=1.0.0"></script>
-<script src="assets/js/pages/memory.js?v=1.0.0"></script>
-<script src="assets/js/pages/automation.js?v=1.0.0"></script>
-<script src="assets/js/pages/files.js?v=1.0.0"></script>
-<script src="assets/js/pages/analytics.js?v=1.0.0"></script>
-<script src="assets/js/pages/settings.js?v=1.0.0"></script>
-<script src="assets/js/pages/status.js?v=1.0.0"></script>
-<script src="assets/js/app.js?v=1.0.0"></script>
+<script src="assets/js/core.js?v=3.1.0"></script>
+<script src="assets/js/pages/dashboard.js?v=3.1.0"></script>
+<script src="assets/js/pages/chat.js?v=3.1.0"></script>
+<script src="assets/js/pages/voice.js?v=3.1.0"></script>
+<script src="assets/js/pages/meetings.js?v=3.1.0"></script>
+<script src="assets/js/pages/neural.js?v=3.1.0"></script>
+<script src="assets/js/pages/models.js?v=3.1.0"></script>
+<script src="assets/js/pages/memory.js?v=3.1.0"></script>
+<script src="assets/js/pages/automation.js?v=3.1.0"></script>
+<script src="assets/js/pages/files.js?v=3.1.0"></script>
+<script src="assets/js/pages/analytics.js?v=3.1.0"></script>
+<script src="assets/js/pages/settings.js?v=3.1.0"></script>
+<script src="assets/js/pages/status.js?v=3.1.0"></script>
+<script src="assets/js/app.js?v=3.1.0"></script>
 </body>
 </html>
 

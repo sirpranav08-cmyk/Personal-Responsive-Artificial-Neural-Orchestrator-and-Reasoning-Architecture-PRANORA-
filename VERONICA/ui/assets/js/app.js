@@ -4,7 +4,7 @@
 
   const VN = window.VN;
   const NAV = [
-    { group: 'Assistant', keys: ['dashboard', 'chat', 'voice', 'neural'] },
+    { group: 'Assistant', keys: ['dashboard', 'chat', 'voice', 'meetings', 'neural'] },
     { group: 'Intelligence', keys: ['models', 'memory'] },
     { group: 'Operations', keys: ['automation', 'files', 'analytics'] },
     { group: 'System', keys: ['settings', 'status'] },
@@ -133,10 +133,22 @@
     if (label) label.textContent = text;
   }
 
+  function applyPersonaChrome(persona) {
+    const isUltron = persona === 'ULTRON';
+    document.body.classList.toggle('persona-ultron', isUltron);
+    const orb = document.querySelector('.brand-orb');
+    const nameEl = document.querySelector('.brand-name');
+    if (orb) orb.textContent = isUltron ? 'U' : 'V';
+    if (nameEl) nameEl.textContent = isUltron ? 'ULTRON' : 'VERONICA';
+    const pNode = document.getElementById('top-persona');
+    if (pNode) setPill(pNode, isUltron ? 'ULTRON mode' : 'VERONICA mode', isUltron ? 'err' : 'ok');
+  }
+
   async function refreshStatus() {
     try {
       const health = await VN.api.get('/api/health');
       VN.state.health = health;
+      applyPersonaChrome((health.persona || health.app || 'ULTRON').toUpperCase());
       setPill(document.getElementById('top-status'), 'online · ' + VN.fmt.duration(health.uptime_seconds), 'ok');
       setPill(document.getElementById('side-status'), 'online', 'ok');
       const modelNode = document.getElementById('top-model');
@@ -146,10 +158,20 @@
         if (text) text.textContent = health.provider + ' · ' + health.model;
       }
       setPill(document.getElementById('side-model'), health.model || '—');
+      try {
+        const wake = await VN.api.get('/api/wake/status');
+        const wakeNode = document.getElementById('top-wake');
+        if (wake.running) setPill(wakeNode, 'active · listening', 'ok');
+        else if (wake.enabled) setPill(wakeNode, 'wake paused', 'warn');
+        else setPill(wakeNode, 'wake off', '');
+      } catch {
+        setPill(document.getElementById('top-wake'), 'wake inactive', 'err');
+      }
       VN.state.emit();
     } catch (err) {
       VN.state.health = null;
       setPill(document.getElementById('top-status'), 'offline', 'err');
+      setPill(document.getElementById('top-wake'), 'inactive', 'err');
       setPill(document.getElementById('side-status'), 'offline', 'err');
       VN.state.emit();
     }
@@ -165,6 +187,22 @@
   }
 
   function wireShell() {
+    const personaBtn = document.getElementById('top-persona');
+    if (personaBtn) {
+      personaBtn.addEventListener('click', async () => {
+        const cur = ((VN.state.health && VN.state.health.persona) || 'ULTRON').toUpperCase();
+        const next = cur === 'ULTRON' ? 'VERONICA' : 'ULTRON';
+        try {
+          await VN.api.post('/api/persona', { persona: next });
+          VN.toast('Switched to ' + next + ' persona & voice', { type: 'ok' });
+          await refreshStatus();
+          renderRoute(currentKey || 'dashboard');
+        } catch (err) {
+          VN.toast(err.message, { type: 'err' });
+        }
+      });
+    }
+
     navEl.addEventListener('click', (ev) => {
       const item = ev.target.closest('[data-route]');
       if (item) go(item.dataset.route);

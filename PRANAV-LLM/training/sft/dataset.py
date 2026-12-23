@@ -35,7 +35,7 @@ class SFTDataset(Dataset):
     Assistant response tokens and EOS are supervised.
     """
 
-    def __init__(self, split="train", max_length=MAX_CONTEXT):
+    def __init__(self, split="train", max_length=MAX_CONTEXT, folders=None):
         if split not in ("train", "validation"):
             raise ValueError("split must be train or validation")
 
@@ -43,7 +43,8 @@ class SFTDataset(Dataset):
         self.max_length = max_length
         self.examples = []
 
-        for language, folder in LANGUAGE_DIRS.items():
+        active_folders = folders if folders is not None else LANGUAGE_DIRS
+        for source_key, folder in active_folders.items():
             path = ROOT / "data" / "sft" / folder / f"{split}.jsonl"
 
             if not path.exists():
@@ -61,7 +62,7 @@ class SFTDataset(Dataset):
                             f"Invalid JSON: {path}, line {line_number}"
                         ) from error
 
-                    self._add_example(item, language, path, line_number)
+                    self._add_example(item, source_key, path, line_number)
 
         if split == "train" and not self.examples:
             raise RuntimeError("No SFT training examples were found.")
@@ -72,13 +73,18 @@ class SFTDataset(Dataset):
             f"Tamil: {sum(x['language'] == 'ta' for x in self.examples)}"
         )
 
-    def _add_example(self, item, expected_language, path, line_number):
+    def _add_example(self, item, source_key, path, line_number):
         if not isinstance(item, dict):
             raise ValueError(f"Invalid example in {path}:{line_number}")
 
-        if item.get("language") != expected_language:
+        item_lang = item.get("language")
+        if source_key in ("en", "ta") and item_lang != source_key:
             raise ValueError(
                 f"Language mismatch in {path}:{line_number}"
+            )
+        if item_lang not in ("en", "ta"):
+            raise ValueError(
+                f"Invalid language '{item_lang}' in {path}:{line_number}"
             )
 
         user = item.get("user")
@@ -97,7 +103,11 @@ class SFTDataset(Dataset):
                 f"Empty user/assistant text in {path}:{line_number}"
             )
 
-        prompt = f"User: {user}\nAssistant:"
+        context = item.get("context")
+        if isinstance(context, str) and context.strip():
+            prompt = f"Context: {context.strip()}\nUser: {user}\nAssistant:"
+        else:
+            prompt = f"User: {user}\nAssistant:"
         response = " " + assistant
 
         prompt_ids = self.tokenizer.encode(
@@ -134,7 +144,8 @@ class SFTDataset(Dataset):
         self.examples.append({
             "input_ids": input_ids,
             "labels": labels,
-            "language": expected_language,
+            "language": item_lang,
+            "source": source_key,
         })
 
     def __len__(self):

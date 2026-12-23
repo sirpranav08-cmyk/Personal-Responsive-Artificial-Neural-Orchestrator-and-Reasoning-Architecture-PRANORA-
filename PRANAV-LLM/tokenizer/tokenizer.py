@@ -1,9 +1,3 @@
-"""A small, byte-level BPE tokenizer implemented with the Python standard library.
-
-Special token IDs are fixed:
-  0 = <pad>, 1 = <bos>, 2 = <eos>, 3 = <unk>
-Byte IDs occupy 4..259. Learned BPE merge tokens start at 260.
-"""
 from __future__ import annotations
 
 import json
@@ -15,8 +9,6 @@ SPECIAL_TOKENS = ["<pad>", "<bos>", "<eos>", "<unk>"]
 SPECIAL_TO_ID = {token: i for i, token in enumerate(SPECIAL_TOKENS)}
 BYTE_OFFSET = len(SPECIAL_TOKENS)
 BASE_VOCAB_SIZE = BYTE_OFFSET + 256
-
-# Keep whitespace as explicit chunks so encode/decode preserves the source text.
 _PRETOKENIZER = re.compile(r"\s+|\S+", re.UNICODE)
 
 
@@ -102,7 +94,6 @@ class ByteBPE:
 
     def _encode_chunk(self, chunk: str) -> list[int]:
         ids = [BYTE_OFFSET + value for value in chunk.encode("utf-8")]
-        # Apply learned merges in the same order used during training.
         for rank, pair in enumerate(self.merges):
             new_id = BASE_VOCAB_SIZE + rank
             ids = self._merge_sequence(ids, pair, new_id)
